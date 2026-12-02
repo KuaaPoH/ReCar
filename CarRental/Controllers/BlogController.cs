@@ -202,11 +202,11 @@ namespace CarRental.Controllers
                             <li><strong>CCCD gắn chip / VNeID định danh mức 2:</strong> Dùng để xác thực danh tính người ký hợp đồng thuê xe.</li>
                             <li><strong>Giấy phép lái xe ô tô (B1, B2, C...):</strong> Phù hợp với loại hộp số (Tự động hoặc Số sàn) của chiếc xe bạn chọn thuê.</li>
                         </ul>
-                        <h4>2. Trường hợp thuê xe có tài xế thì cần giấy tờ gì?</h4>
-                        <p>Nếu bạn lựa chọn hình thức <strong>Thuê xe có tài xế</strong> trên ReCar, bạn <strong>không cần có Giấy phép lái xe ô tô</strong>. Bạn chỉ cần cung cấp thông tin liên hệ và CCCD để xác lập hợp đồng dịch vụ vận chuyển hành khách.</p>
+                        <h4>2. Hình thức giao nhận xe linh hoạt</h4>
+                        <p>Tất cả xe trên ReCar đều phục vụ hình thức <strong>Thuê xe tự lái</strong>. Bạn có thể lựa chọn <strong>nhận xe tại địa chỉ của chủ xe</strong> hoặc sử dụng dịch vụ <strong>giao xe tận nơi</strong> theo chính sách của từng chủ xe.</p>
                         <h4>3. Quy trình thanh toán đặt cọc 30% và ký hợp đồng</h4>
                         <ol>
-                            <li><strong>Bước 1 – Giữ xe trực tuyến:</strong> Thanh toán trước 30% tổng giá trị đơn thuê qua cổng VNPay. Hệ thống ngay lập tức khóa lịch xe cho riêng bạn.</li>
+                            <li><strong>Bước 1 – Giữ xe trực tuyến:</strong> Thanh toán trước 30% tổng giá trị đơn thuê qua cổng ZaloPay hoặc Ví ReCar. Hệ thống ngay lập tức khóa lịch xe cho riêng bạn.</li>
                             <li><strong>Bước 2 – Nhận bàn giao xe:</strong> Gặp chủ xe tại địa điểm hẹn, đối chiếu giấy tờ bản gốc, kiểm tra tình trạng phương tiện và ký Hợp đồng thuê xe.</li>
                             <li><strong>Bước 3 – Thanh toán 70% còn lại:</strong> Hoàn tất phần chi phí thuê xe còn lại trực tiếp hoặc chuyển khoản khi nhận chìa khóa xe.</li>
                         </ol>"

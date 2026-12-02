@@ -34,7 +34,8 @@ namespace CarRental.Services
 
             var appTransId = $"{Function.NowVn:yyMMdd}_{orderId}_{Random.Shared.Next(100, 999)}";
             var appTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString();
-            var safeUser = string.IsNullOrWhiteSpace(appUser) ? "recar_guest" : appUser.Trim();
+            var rawUser = string.IsNullOrWhiteSpace(appUser) ? "recar_guest" : new string(appUser.Trim().Where(ch => char.IsAsciiLetterOrDigit(ch) || ch == '_' || ch == '-').ToArray());
+            var safeUser = string.IsNullOrWhiteSpace(rawUser) ? "recar_guest" : (rawUser.Length > 50 ? rawUser[..50] : rawUser);
             var embedData = JsonSerializer.Serialize(new { redirecturl = redirectUrl });
             const string item = "[]";
 

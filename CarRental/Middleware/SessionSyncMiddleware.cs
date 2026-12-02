@@ -25,6 +25,27 @@ namespace CarRental.Middleware
                 Function._Phone = Function.GetPhone(context.Session);
                 Function._Avatar = Function.GetAvatar(context.Session);
                 Function._Message = Function.GetMessage(context.Session);
+
+                // Bảo vệ tập trung toàn bộ khu vực /Admin (trừ /Admin/Login)
+                var path = context.Request.Path.Value ?? string.Empty;
+                if (path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) &&
+                    !path.StartsWith("/Admin/Login", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!Function.IsLogin(context.Session) || !Function.IsAdmin(context.Session))
+                    {
+                        bool isAjax = string.Equals(
+                            context.Request.Headers["X-Requested-With"].ToString(),
+                            "XMLHttpRequest",
+                            StringComparison.OrdinalIgnoreCase);
+                        if (isAjax)
+                        {
+                            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                            return;
+                        }
+                        context.Response.Redirect("/Admin/Login");
+                        return;
+                    }
+                }
             }
 
             await _next(context);

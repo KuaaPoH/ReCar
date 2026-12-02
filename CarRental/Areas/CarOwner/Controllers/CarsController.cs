@@ -164,7 +164,6 @@ namespace CarRental.Areas.CarOwner.Controllers
  var fullDetails = $"[Tiện nghi]: {featuresStr}\n" +
  $"[Quy định quãng đường]: Tối đa {model.MileageLimit} km/ngày (Phụ phí vượt: {model.ExtraFeePerKm:N0}đ/km)\n" +
  $"[Giao nhận xe]: {(model.DeliverySupported ? $"Có hỗ trợ giao xe tận nơi (Phí: {model.DeliveryFee:N0}đ)" : "Nhận xe trực tiếp tại bãi")}\n" +
- $"[Phụ phí tài xế]: {model.DriverFee:N0}đ/ngày\n" +
  $"[Mô tả bổ sung]: {CarPolicy.CleanExtraDescription(model.Details)}";
 
  // Xử lý upload ảnh giấy tờ pháp lý của xe
@@ -758,7 +757,6 @@ namespace CarRental.Areas.CarOwner.Controllers
  existingCar.Details = $"[Tiện nghi]: {featuresStr}\n" +
  $"[Quy định quãng đường]: Tối đa {model.MileageLimit} km/ngày (Phụ phí vượt: {model.ExtraFeePerKm:N0}đ/km)\n" +
  $"[Giao nhận xe]: {(model.DeliverySupported ? $"Có hỗ trợ giao xe tận nơi (Phí: {model.DeliveryFee:N0}đ)" : "Nhận xe trực tiếp tại bãi")}\n" +
- $"[Phụ phí tài xế]: {model.DriverFee:N0}đ/ngày\n" +
  $"[Snapshot]: {oldSnapshotBase64}\n" +
  $"[Mô tả bổ sung]: {CarPolicy.CleanExtraDescription(model.Details)}";
 

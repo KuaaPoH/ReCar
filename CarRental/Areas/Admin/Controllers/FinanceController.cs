@@ -34,10 +34,17 @@ namespace CarRental.Areas.Admin.Controllers
             {
                 foreach (var d in o.OrderDetails)
                 {
-                    var pDate = d.PickupDate ?? (o.OrderDate.HasValue ? o.OrderDate.Value.ToDateTime(TimeOnly.MinValue) : DateTime.Today);
-                    var rDate = d.ReturnDate ?? (o.ReturnDate.HasValue ? o.ReturnDate.Value.ToDateTime(TimeOnly.MinValue) : pDate.AddDays(1));
-                    int days = Math.Max(1, (int)Math.Ceiling((rDate.Date - pDate.Date).TotalDays));
-                    total += (d.Price ?? d.Car?.Price ?? 0m) * days;
+                    if (d.Price.HasValue && d.Price.Value > 0)
+                    {
+                        total += d.Price.Value;
+                    }
+                    else
+                    {
+                        var pDate = d.PickupDate ?? (o.OrderDate.HasValue ? o.OrderDate.Value.ToDateTime(TimeOnly.MinValue) : DateTime.Today);
+                        var rDate = d.ReturnDate ?? (o.ReturnDate.HasValue ? o.ReturnDate.Value.ToDateTime(TimeOnly.MinValue) : pDate.AddDays(1));
+                        int days = Math.Max(1, (int)Math.Ceiling((rDate.Date - pDate.Date).TotalDays));
+                        total += (d.Car?.Price ?? 0m) * days;
+                    }
                 }
             }
             if (total <= 0 && (o.Deposit ?? 0m) > 0)
@@ -97,12 +104,15 @@ namespace CarRental.Areas.Admin.Controllers
             var settlements = ownersList.Select(a =>
             {
                 var ownerCarIds = allCars.Where(c => c.OwnerId == a.CustomerId).Select(c => c.CarId).ToHashSet();
-                var ownerOrders = validOrders.Where(o => o.OrderDetails.Any(od => ownerCarIds.Contains(od.CarId))).ToList();
+                // Chỉ kết chuyển quyết toán đối với các chuyến đã hoàn tất (StatusId == 5) để tránh giải ngân nhầm đơn chưa nhận xe
+                var ownerCompletedOrders = validOrders
+                    .Where(o => o.StatusId == 5 && o.OrderDetails.Any(od => ownerCarIds.Contains(od.CarId)))
+                    .ToList();
 
-                int trips = ownerOrders.Count;
-                decimal gmvForOwner = ownerOrders.Sum(o => CalcOrderTotal(o));
-                decimal depositForOwner = ownerOrders.Sum(o => o.Deposit ?? Math.Round(CalcOrderTotal(o) * defaultDepRate, 0));
-                decimal fee = ownerOrders.Sum(o => o.PlatformFee ?? Math.Round(CalcOrderTotal(o) * defaultCommRate, 0));
+                int trips = ownerCompletedOrders.Count;
+                decimal gmvForOwner = ownerCompletedOrders.Sum(o => CalcOrderTotal(o));
+                decimal depositForOwner = ownerCompletedOrders.Sum(o => o.Deposit ?? Math.Round(CalcOrderTotal(o) * defaultDepRate, 0));
+                decimal fee = ownerCompletedOrders.Sum(o => o.PlatformFee ?? Math.Round(CalcOrderTotal(o) * defaultCommRate, 0));
                 decimal netPayout = Math.Max(0m, depositForOwner - fee);
 
                 var reg = registrations.FirstOrDefault(r => r.CustomerId == a.CustomerId);

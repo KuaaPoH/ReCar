@@ -43,13 +43,13 @@ namespace CarRental.Areas.CarOwner.Controllers
         {
             if (!Function.IsCarOwnerLogin(HttpContext.Session))
             {
-                return RedirectToAction("Index", "Login", new { area = "Admin" });
+                return RedirectToAction("Index", "Login", new { area = "" });
             }
 
             var owner = GetCurrentOwner();
             if (owner == null)
             {
-                return RedirectToAction("Index", "Login", new { area = "Admin" });
+                return RedirectToAction("Index", "Login", new { area = "" });
             }
 
             DateTime today = DateTime.Today;

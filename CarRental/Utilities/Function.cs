@@ -140,7 +140,7 @@ namespace CarRental.Utilities
 
         public static int GetCarOwnerAccountId(ISession session)
         {
-            return session.GetInt32(SESSION_CAROWNER_ID) ?? session.GetInt32(SESSION_CAR_OWNER_ACCOUNT_ID) ?? session.GetInt32(SESSION_ACCOUNT_ID) ?? 0;
+            return session.GetInt32(SESSION_CAROWNER_ID) ?? session.GetInt32(SESSION_CAR_OWNER_ACCOUNT_ID) ?? 0;
         }
 
 
@@ -1020,10 +1020,7 @@ namespace CarRental.Utilities
             if (string.IsNullOrWhiteSpace(notes))
                 return ("Tự lái", "Nhận tại địa chỉ xe", 0m);
 
-            string driveMode = (notes.Contains("Có tài xế", StringComparison.OrdinalIgnoreCase) ||
-                                notes.Contains("Kèm tài xế", StringComparison.OrdinalIgnoreCase))
-                ? "Có tài xế"
-                : "Tự lái";
+            string driveMode = "Tự lái";
 
             string deliveryMode = notes.Contains("Giao xe tận nơi", StringComparison.OrdinalIgnoreCase)
                 ? "Giao xe tận nơi"

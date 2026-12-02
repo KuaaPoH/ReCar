@@ -1,6 +1,6 @@
 @model List<CarRental.Models.CarRentalOrder>
 @{
-    ViewData["Title"] = "Đơn thuê xe";
+    ViewData["Title"] = "Giám sát đơn thuê";
     var statuses = ViewBag.OrderStatuses as List<CarRental.Models.OrderStatus> ?? new List<CarRental.Models.OrderStatus>();
 }
 
@@ -9,10 +9,10 @@
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
         <div>
             <div class="d-flex align-items-center gap-2">
-                <h1 class="h3 fw-bold mb-0 text-dark tracking-tight">Quản lý đơn thuê xe</h1>
-                <span class="badge bg-light text-dark border rounded-pill fw-semibold px-2.5 py-1">@Model.Count đơn</span>
+                <h1 class="h3 fw-bold mb-0 text-dark tracking-tight">Giám sát giao dịch thuê xe</h1>
+                <span class="badge bg-light text-dark border rounded-pill fw-semibold px-3 py-1">@Model.Count đơn</span>
             </div>
-            <p class="text-muted small mb-0 mt-1">Giám sát hợp đồng thuê xe, thời hạn nhận trả, tiền đặt cọc giữ trên sàn và trạng thái thanh toán VNPay.</p>
+            <p class="text-muted small mb-0 mt-1">Theo dõi hợp đồng thuê xe tự lái, tiền đặt cọc giữ trên sàn và trạng thái thanh toán ZaloPay &amp; Ví ReCar.</p>
         </div>
     </div>
 
@@ -51,16 +51,15 @@
             <table class="table recar-table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>Mã đơn</th>
+                        <th class="text-nowrap">Mã đơn</th>
                         <th>Xe thuê</th>
                         <th>Khách thuê xe</th>
-                        <th>Lịch trình thuê</th>
-                        <th>Tổng tiền</th>
-                        <th>Tiền cọc sàn thu</th>
-                        <th>Còn lại cần thu</th>
-                        <th>Phí dịch vụ sàn</th>
-                        <th>Trạng thái</th>
-                        <th class="text-end">Thao tác</th>
+                        <th class="text-nowrap">Tổng tiền</th>
+                        <th class="text-nowrap">Tiền cọc sàn thu</th>
+                        
+                        <th class="text-nowrap">Phí dịch vụ sàn</th>
+                        <th class="text-nowrap">Trạng thái</th>
+                        <th class="text-end text-nowrap">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -99,28 +98,28 @@
                             };
 
                             <tr>
-                                <td>
-                                    <span class="font-mono-plate">#RC-@order.OrderId</span>
+                                <td class="text-nowrap">
+                                    <span class="font-mono-plate text-nowrap">#RC-@order.OrderId</span>
                                 </td>
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
-                                        <img src="@(car?.Image ?? "/images/cars/car-sedan.jpg")" alt="Car" class="rounded object-fit-cover" style="width: 44px; height: 32px;" />
+                                        <img src="@(car?.Image ?? "/images/cars/car-sedan.jpg")" alt="Car" class="rounded object-fit-cover flex-shrink-0" style="width: 48px; height: 34px;" />
                                         <div>
                                             @{
                                                 var adminOrderDelivery = CarRental.Utilities.Function.ParseOrderDeliveryInfo(order.Notes);
                                             }
                                             <div class="fw-bold small text-dark">@(car?.CarName ?? "Thuê xe ReCar")</div>
-                                            <div class="text-muted" style="font-size: 0.72rem;">@(car?.LicensePlate ?? "Đang cập nhật") · @adminOrderDelivery.DriveMode</div>
-                                            <div class="mt-0.5">
+                                            <div class="text-muted text-nowrap" style="font-size: 0.72rem;">@(car?.LicensePlate ?? "Đang cập nhật") · Tự lái</div>
+                                            <div class="mt-1">
                                                 @if (adminOrderDelivery.DeliveryMode == "Giao xe tận nơi")
                                                 {
-                                                    <span class="badge rounded-pill" style="background: #e0f2fe; color: #0369a1; font-size: 0.68rem;">
+                                                    <span class="badge rounded-pill text-nowrap" style="background: #e0f2fe; color: #0369a1; font-size: 0.68rem;">
                                                         <i class="bi bi-truck me-1"></i>Giao tận nơi@(adminOrderDelivery.DeliveryFee > 0 ? $" (+{adminOrderDelivery.DeliveryFee:N0} đ)" : "")
                                                     </span>
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge rounded-pill" style="background: #f1f5f9; color: #475569; font-size: 0.68rem;">
+                                                    <span class="badge rounded-pill text-nowrap" style="background: #f1f5f9; color: #475569; font-size: 0.68rem;">
                                                         <i class="bi bi-shop me-1"></i>Tại địa chỉ xe
                                                     </span>
                                                 }
@@ -129,32 +128,27 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <div class="fw-semibold small">@(order.Customer?.Name ?? "Khách hàng")</div>
-                                    <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-telephone text-primary me-1"></i>@(order.Customer?.PhoneNumber ?? "09xx.xxx.xxx")</div>
+                                    <div class="fw-semibold small text-dark">@(order.Customer?.Name ?? "Khách hàng")</div>
+                                    <div class="text-muted text-nowrap" style="font-size: 0.72rem;"><i class="bi bi-telephone text-primary me-1"></i>@(order.Customer?.PhoneNumber ?? "09xx.xxx.xxx")</div>
                                 </td>
-                                <td>
-                                    <div class="small fw-medium text-dark">@(order.OrderDate?.ToString("dd/MM/yyyy") ?? "Hôm nay")</div>
-                                    <div class="text-muted" style="font-size: 0.72rem;">Đến @(order.ReturnDate?.ToString("dd/MM/yyyy") ?? "Đang thuê")</div>
-                                </td>
-                                <td>
+                                <td class="text-nowrap">
                                     <span class="fw-bold text-dark small">@(total.ToString("N0")) đ</span>
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
                                     <span class="fw-semibold text-primary small">@(deposit.ToString("N0")) đ</span>
                                 </td>
-                                <td>
-                                    <span class="text-muted small">@(remaining.ToString("N0")) đ</span>
-                                </td>
-                                <td>
+                               
+                                <td class="text-nowrap">
                                     <div class="fw-semibold text-success small">@(feeAmount.ToString("N0")) đ</div>
                                     <div class="text-muted" style="font-size: 0.68rem;">(@(feeRate.ToString("0.#"))% GMV)</div>
                                 </td>
-                                <td>
-                                    <span class="status-badge @badgeClass">@statusName</span>
+                                <td class="text-nowrap">
+                                    <span class="status-badge @badgeClass text-nowrap">@statusName</span>
                                 </td>
-                                <td class="text-end">
-                                    <a asp-area="Admin" asp-controller="Orders" asp-action="Edit" asp-route-id="@order.OrderId" class="btn btn-light btn-sm rounded-pill px-2.5 py-1 text-primary fw-semibold" style="font-size: 0.78rem;">
-                                        <i class="bi bi-pencil-square me-1"></i> Cập nhật
+                                <td class="text-end text-nowrap">
+                                    <a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderId" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold text-nowrap d-inline-flex align-items-center gap-1 shadow-xs" style="font-size: 0.78rem;">
+                                        <i class="bi bi-eye"></i>
+                                        <span>Chi tiết</span>
                                     </a>
                                 </td>
                             </tr>

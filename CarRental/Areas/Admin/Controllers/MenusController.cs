@@ -25,7 +25,7 @@ namespace CarRental.Areas.Admin.Controllers
             ("bi-wallet2", "Ví & Tài chính"),
             ("bi-cash-coin", "Doanh thu & Đối soát"),
             ("bi-people-fill", "Người dùng & Khách"),
-            ("bi-person-badge", "Chủ xe / Tài xế"),
+            ("bi-person-badge", "Chủ xe đối tác"),
             ("bi-person-check", "Duyệt hồ sơ"),
             ("bi-calendar-check", "Lịch bận & Bảo dưỡng"),
             ("bi-chat-dots", "Tin nhắn / Trao đổi"),

@@ -23,8 +23,8 @@
         </nav>
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
-                <h2 class="fw-bold mb-1" style="color: var(--recar-dark);">Hoàn tất thủ tục đặt cọc xe</h2>
-                <p class="text-muted mb-0">Thanh toán tiền đặt cọc @depositPct% để giữ chỗ xe nhanh chóng và an toàn</p>
+                <h2 class="fw-bold mb-1" style="color: var(--recar-dark);">Xác nhận &amp; Thanh toán</h2>
+                <p class="text-muted mb-0">Hoàn tất đặt xe nhanh chóng và an toàn qua ZaloPay hoặc Ví ReCar</p>
             </div>
             <div>
                 <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fs-6">
@@ -96,11 +96,11 @@
                                 <input type="radio" id="pay-zalopay-deposit" name="payment_choice" value="zalopay_deposit" checked>
                                 <div>
                                     <div class="fw-bold text-dark d-flex align-items-center gap-2 flex-wrap">
-                                        Đặt cọc @depositPct% qua ZaloPay
+                                        Đặt cọc giữ chỗ qua ZaloPay
                                         <span class="badge bg-primary text-white small" style="font-size: 11px;">Khuyên dùng</span>
                                     </div>
                                     <div class="text-muted small">
-                                        Thanh toán <strong class="text-primary">@Model.Deposit.ToString("N0") đ</strong> (@depositPct%) qua cổng ZaloPay (QR / ATM / Thẻ quốc tế) · Còn lại thanh toán khi nhận xe
+                                        Thanh toán trước <strong class="text-primary">@Model.Deposit.ToString("N0") đ</strong> qua cổng ZaloPay (QR / ATM / Thẻ quốc tế) · Còn lại trả khi nhận xe
                                     </div>
                                 </div>
                             </div>
@@ -115,11 +115,11 @@
                                 <input type="radio" id="pay-zalopay-full" name="payment_choice" value="zalopay_full">
                                 <div>
                                     <div class="fw-bold text-dark d-flex align-items-center gap-2 flex-wrap">
-                                        Thanh toán toàn bộ 100% qua ZaloPay
+                                        Thanh toán toàn bộ qua ZaloPay
                                         <span class="badge bg-success text-white small" style="font-size: 11px;">Trọn gói</span>
                                     </div>
                                     <div class="text-muted small">
-                                        Thanh toán trọn gói <strong class="text-success">@Model.Total.ToString("N0") đ</strong> (100%) qua ZaloPay · Không cần trả thêm khi nhận xe
+                                        Thanh toán trọn gói <strong class="text-success">@Model.Total.ToString("N0") đ</strong> qua ZaloPay · Không cần trả thêm khi nhận xe
                                     </div>
                                 </div>
                             </div>
@@ -134,7 +134,7 @@
                                 <input type="radio" id="pay-wallet-deposit" name="payment_choice" value="wallet_deposit" @(!canPayDepositWithWallet ? "disabled" : "")>
                                 <div>
                                     <div class="fw-bold text-dark d-flex align-items-center gap-2 flex-wrap">
-                                        Đặt cọc @depositPct% bằng Số dư Ví ReCar
+                                        Đặt cọc giữ chỗ bằng Ví ReCar
                                         <span class="badge small rounded-pill px-2 py-1" style="font-size: 11.5px; background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">Số dư: @customerBalance.ToString("N0") đ</span>
                                     </div>
                                     <div class="text-muted small">
@@ -160,7 +160,7 @@
                                 <input type="radio" id="pay-wallet-full" name="payment_choice" value="wallet_full" @(!canPayFullWithWallet ? "disabled" : "")>
                                 <div>
                                     <div class="fw-bold text-dark d-flex align-items-center gap-2 flex-wrap">
-                                        Thanh toán trọn gói 100% bằng Số dư Ví ReCar
+                                        Thanh toán toàn bộ bằng Ví ReCar
                                         <span class="badge small rounded-pill px-2 py-1" style="font-size: 11.5px; background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">Số dư: @customerBalance.ToString("N0") đ</span>
                                     </div>
                                     <div class="text-muted small">
@@ -190,7 +190,7 @@
 
                     <!-- Nút xác nhận thanh toán -->
                     <button type="submit" id="btnSubmitCheckout" class="btn btn-primary btn-lg w-100 rounded-3 py-3 fw-bold shadow">
-                        <i class="bi bi-lock-fill me-2"></i> Xác nhận & Thanh toán cọc @depositPct% (@Model.Deposit.ToString("N0") đ)
+                        <i class="bi bi-lock-fill me-2"></i> Xác nhận &amp; Thanh toán (@Model.Deposit.ToString("N0") đ)
                     </button>
                     <p class="text-center text-muted small mt-2 mb-0">
                         Bằng việc bấm xác nhận, bạn đồng ý với <a href="/Home/Privacy" target="_blank" class="text-decoration-none">Điều khoản dịch vụ & Chính sách thuê xe</a> của ReCar.
@@ -210,15 +210,15 @@
                         </div>
                         <div class="price-breakdown-row bg-light p-3 rounded-3 my-2 border-0">
                             <div>
-                                <span class="fw-bold text-primary d-block" id="labelNowPay">Tiền thanh toán ngay (@depositPct%)</span>
+                                <span class="fw-bold text-primary d-block" id="labelNowPay">Thanh toán ngay (@depositPct%)</span>
                                 <span class="small text-muted" id="sublabelNowPay">Thanh toán cọc trực tuyến qua ZaloPay</span>
                             </div>
                             <span class="fw-bold fs-4 text-primary" id="amountNowPay">@Model.Deposit.ToString("N0") đ</span>
                         </div>
                         <div class="price-breakdown-row">
                             <div>
-                                <span class="fw-semibold text-dark d-block" id="labelRemainPay">Còn lại khi nhận xe (@remainPct%)</span>
-                                <span class="small text-muted" id="sublabelRemainPay">Thanh toán khi ký hợp đồng & nhận xe</span>
+                                <span class="fw-semibold text-dark d-block" id="labelRemainPay">Còn lại khi nhận xe</span>
+                                <span class="small text-muted" id="sublabelRemainPay">Thanh toán khi ký hợp đồng &amp; nhận xe</span>
                             </div>
                             <span class="fw-bold fs-5 text-secondary" id="amountRemainPay">@Model.Payment.ToString("N0") đ</span>
                         </div>
@@ -273,28 +273,28 @@
                 var isFull = (val === 'full_100' || val === 'wallet_full' || val === 'zalopay_full');
                 var isWallet = (val === 'wallet_deposit' || val === 'wallet_full');
                 var isZaloPay = (val === 'zalopay_deposit' || val === 'zalopay_full');
-                var channelLabel = isWallet ? 'Ví ReCar' : (isZaloPay ? 'ZaloPay' : 'VNPay');
+                var channelLabel = isWallet ? 'Ví ReCar' : 'ZaloPay';
 
                 if (isFull) {
-                    $('#labelNowPay').text('Tiền thanh toán ngay (100%)');
+                    $('#labelNowPay').text('Thanh toán ngay (100%)');
                     $('#sublabelNowPay').text('Thanh toán trọn gói qua ' + channelLabel);
                     $('#amountNowPay').text(formatVND(totalAmt)).removeClass('text-primary').addClass('text-success');
 
-                    $('#labelRemainPay').text('Còn lại khi nhận xe (0%)');
+                    $('#labelRemainPay').text('Còn lại khi nhận xe');
                     $('#sublabelRemainPay').text('Đã thanh toán trọn gói qua sàn ✓');
                     $('#amountRemainPay').text('0 đ').removeClass('text-secondary').addClass('text-success');
 
-                    $('#btnSubmitCheckout').html('<i class="bi bi-shield-check me-2"></i> Xác nhận & Thanh toán trọn gói 100% (' + formatVND(totalAmt) + ')');
+                    $('#btnSubmitCheckout').html('<i class="bi bi-shield-check me-2"></i> Xác nhận & Thanh toán (' + formatVND(totalAmt) + ')');
                 } else {
-                    $('#labelNowPay').text('Tiền thanh toán ngay (@depositPct%)');
+                    $('#labelNowPay').text('Thanh toán ngay (@depositPct%)');
                     $('#sublabelNowPay').text('Thanh toán cọc trực tuyến qua ' + channelLabel);
                     $('#amountNowPay').text(formatVND(depositAmt)).removeClass('text-success').addClass('text-primary');
 
-                    $('#labelRemainPay').text('Còn lại khi nhận xe (@remainPct%)');
+                    $('#labelRemainPay').text('Còn lại khi nhận xe');
                     $('#sublabelRemainPay').text('Thanh toán khi ký hợp đồng & nhận xe');
                     $('#amountRemainPay').text(formatVND(remainAmt)).removeClass('text-success').addClass('text-secondary');
 
-                    $('#btnSubmitCheckout').html('<i class="bi bi-lock-fill me-2"></i> Xác nhận & Thanh toán cọc @depositPct% (' + formatVND(depositAmt) + ')');
+                    $('#btnSubmitCheckout').html('<i class="bi bi-lock-fill me-2"></i> Xác nhận & Thanh toán (' + formatVND(depositAmt) + ')');
                 }
             });
 

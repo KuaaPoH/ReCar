@@ -7,10 +7,9 @@
     List<CarRentalOrder> carRentalOrders = ViewBag.Order;
     List<WalletTransaction> walletTransactions = ViewBag.WalletTransactions as List<WalletTransaction> ?? new List<WalletTransaction>();
     Customer existingCarOwnerAccount = ViewBag.ExistingCarOwnerAccount;
-    CarOwnerRegistration existingCarOwnerReg = ViewBag.ExistingCarOwnerReg;
     var totalOrders = carRentalOrders?.Count ?? 0;
-    var totalSpent = carRentalOrders?.Where(o => o.StatusId == 3 || o.StatusId == 5).Sum(o => o.Payment) ?? 0;
-    var pendingOrders = carRentalOrders?.Count(o => o.StatusId == 1) ?? 0;
+    var totalSpent = carRentalOrders?.Where(o => o.StatusId == 3 || o.StatusId == 4 || o.StatusId == 5).Sum(o => o.StatusId == 3 ? (o.Deposit ?? 0) : ((o.Deposit ?? 0) + (o.Payment ?? 0))) ?? 0;
+    var pendingOrders = carRentalOrders?.Count(o => o.StatusId == 1 || o.StatusId == 3 || o.StatusId == 4) ?? 0;
     bool isCarOwnerUser = Model.RoleId == 3 || existingCarOwnerAccount != null || Function.GetCarOwnerAccountId(Context.Session) > 0;
     string displayFullName = !string.IsNullOrWhiteSpace(Model.FullName) ? Model.FullName : (!string.IsNullOrWhiteSpace(Model.Name) ? Model.Name : "Khách hàng");
     var nameParts = displayFullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -95,13 +94,6 @@
                             <i class="bi bi-person-gear"></i>
                             <span>Hồ sơ & Bảo mật</span>
                         </a>
-                        @if (!isCarOwnerUser)
-                        {
-                            <a href="#car-owner-register" class="nav-link" data-bs-toggle="tab">
-                                <i class="bi bi-car-front-fill"></i>
-                                <span>Đăng ký làm Chủ xe</span>
-                            </a>
-                        }
                         <hr class="my-2">
                         <a asp-controller="Accounts" asp-action="Logout" class="nav-link text-danger">
                             <i class="bi bi-box-arrow-right text-danger"></i>
@@ -949,90 +941,6 @@
                                 <div class="text-center py-5 text-muted">
                                     <i class="bi bi-wallet2 fs-1 d-block mb-2 opacity-50"></i>
                                     <p class="mb-0">Chưa có giao dịch ví nào. Khi có đơn hủy được hoàn cọc hoặc thanh toán bằng số dư, lịch sử sẽ hiển thị tại đây.</p>
-                                </div>
-                            }
-                        </div>
-                    </div>
-
-                    <!-- 6. CAR OWNER REGISTER TAB -->
-                    <div class="tab-pane fade" id="car-owner-register" role="tabpanel">
-                        <div class="card border-0 shadow-sm rounded-4 p-4">
-                            <h5 class="fw-bold mb-1"><i class="bi bi-car-front-fill text-primary me-2"></i> Chương trình Đối tác Chủ xe ReCar</h5>
-                            <p class="text-muted small mb-4">Biến chiếc xe nhàn rỗi của bạn thành nguồn thu nhập thụ động hấp dẫn lên tới 25 triệu/tháng</p>
-
-                            @if (existingCarOwnerAccount != null)
-                            {
-                                <div class="p-4 bg-success-subtle rounded-4 text-center border border-success-subtle">
-                                    <div class="fs-1 text-success mb-2">
-                                        <i class="bi bi-check-circle-fill"></i>
-                                    </div>
-                                    <h5 class="fw-bold text-success mb-2">Bạn đã là Đối tác Chủ xe chính thức!</h5>
-                                    <p class="text-muted small mb-3">Tài khoản chủ xe: <strong>@existingCarOwnerAccount.Username</strong> (@existingCarOwnerAccount.Email)</p>
-                                    <a href="/CarOwner/Home/Index" class="btn btn-success rounded-pill px-4 py-2 fw-bold shadow-sm">
-                                        <i class="bi bi-speedometer me-1"></i> Truy cập Trung tâm Quản lý Chủ xe
-                                    </a>
-                                </div>
-                            }
-                            else if (existingCarOwnerReg != null && existingCarOwnerReg.Status == "Pending")
-                            {
-                                <div class="p-4 bg-warning-subtle rounded-4 text-center border border-warning-subtle">
-                                    <div class="fs-1 text-warning mb-2">
-                                        <i class="bi bi-hourglass-split"></i>
-                                    </div>
-                                    <h5 class="fw-bold text-dark mb-2">Hồ sơ đối tác Chủ xe của bạn đang chờ xét duyệt</h5>
-                                    <p class="text-muted small mb-3">Ban Quản trị ReCar đang thẩm định thông tin CCCD, GPLX và tài khoản ngân hàng của bạn (Mã hồ sơ: <strong>#DKCX-@existingCarOwnerReg.Id</strong>).</p>
-                                    <a href="/CarOwner/Register/Pending" class="btn btn-warning rounded-pill px-4 py-2 fw-bold shadow-sm">
-                                        <i class="bi bi-clock-history me-1"></i> Xem chi tiết trạng thái hồ sơ
-                                    </a>
-                                </div>
-                            }
-                            else if (existingCarOwnerReg != null && existingCarOwnerReg.Status == "Rejected")
-                            {
-                                <div class="p-4 bg-danger-subtle rounded-4 text-center border border-danger-subtle">
-                                    <div class="fs-1 text-danger mb-2">
-                                        <i class="bi bi-x-circle-fill"></i>
-                                    </div>
-                                    <h5 class="fw-bold text-danger mb-2">Hồ sơ chưa được phê duyệt</h5>
-                                    <p class="text-muted small mb-3">Lý do: <strong>@existingCarOwnerReg.RejectReason</strong></p>
-                                    <a href="/CarOwner/Register" class="btn btn-danger rounded-pill px-4 py-2 fw-bold shadow-sm">
-                                        <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa & Gửi lại hồ sơ
-                                    </a>
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="row g-3 mb-4">
-                                    <div class="col-md-4">
-                                        <div class="p-3 bg-light rounded-3 text-center">
-                                            <i class="bi bi-cash-coin fs-2 text-primary mb-2 d-block"></i>
-                                            <h6 class="fw-bold text-dark mb-1">Thu nhập ổn định</h6>
-                                            <div class="text-muted small">Nhận tiền thuê trực tiếp theo chu kỳ thanh toán</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="p-3 bg-light rounded-3 text-center">
-                                            <i class="bi bi-shield-check fs-2 text-success mb-2 d-block"></i>
-                                            <h6 class="fw-bold text-dark mb-1">Bảo hiểm 100%</h6>
-                                            <div class="text-muted small">Phương tiện được bảo vệ toàn diện với bảo hiểm 2 chiều</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="p-3 bg-light rounded-3 text-center">
-                                            <i class="bi bi-sliders fs-2 text-info mb-2 d-block"></i>
-                                            <h6 class="fw-bold text-dark mb-1">Tự chủ lịch trình</h6>
-                                            <div class="text-muted small">Tùy ý bật/tắt lịch cho thuê linh hoạt theo ý muốn</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="p-4 bg-primary-subtle rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-3">
-                                    <div>
-                                        <h6 class="fw-bold text-primary mb-1">Đăng ký trở thành Đối tác Chủ xe ReCar</h6>
-                                        <div class="small text-muted">Yêu cầu hoàn tất định danh cá nhân (CCCD), giấy phép lái xe và thông tin tài khoản ngân hàng nhận tiền.</div>
-                                    </div>
-                                    <a href="/CarOwner/Register" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm" style="background-color: #0284c7; border: none;">
-                                        <i class="bi bi-card-checklist me-1"></i> Điền hồ sơ Đăng ký Chủ xe ngay
-                                    </a>
                                 </div>
                             }
                         </div>

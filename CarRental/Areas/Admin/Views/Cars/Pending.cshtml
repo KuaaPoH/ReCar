@@ -211,10 +211,6 @@
                                             <span class="text-muted fw-normal" style="font-size: 0.75rem;">/ngày</span>
                                         </span>
                                     </div>
-                                    @if (carPolicy.DriverFee > 0)
-                                    {
-                                        <span class="text-muted small" style="font-size: 0.75rem;"><i class="bi bi-person-badge"></i> Tài xế +@((carPolicy.DriverFee).ToString("N0")) đ</span>
-                                    }
                                 </div>
 
                                 <div class="border-top pt-2.5 space-y-1 text-muted" style="font-size: 0.75rem; line-height: 1.5;">
@@ -571,10 +567,6 @@
                 <dd class="sheet-field-dd" id="sheetParamSalePrice">620.000 <u>đ</u></dd>
             </div>
             <div>
-                <dt class="sheet-field-dt">Phụ phí tài xế riêng</dt>
-                <dd class="sheet-field-dd" id="sheetParamDriverFee">300.000 <u>đ</u></dd>
-            </div>
-            <div>
                 <dt class="sheet-field-dt">Giới hạn quãng đường</dt>
                 <dd class="sheet-field-dd" id="sheetParamMileage">350 km/ngày</dd>
             </div>
@@ -787,7 +779,6 @@
         } else {
             document.getElementById('sheetParamSalePrice').innerHTML = '<span class="text-muted">Không áp dụng</span>';
         }
-        document.getElementById('sheetParamDriverFee').innerHTML = data.driverFee > 0 ? (Number(data.driverFee).toLocaleString('vi-VN') + ' <u style="text-decoration: underline;">đ/ngày</u>') : '<span class="text-muted">Không áp dụng</span>';
         document.getElementById('sheetParamMileage').innerText = `${data.mileageLimit || 350} km/ngày (Vượt ${Number(data.extraFeePerKm || 3000).toLocaleString('vi-VN')} đ/km)`;
         document.getElementById('sheetParamDelivery').innerText = data.deliverySupported ? `Có hỗ trợ (${Number(data.deliveryFee || 100000).toLocaleString('vi-VN')} đ)` : 'Nhận tại bãi xe';
         document.getElementById('sheetParamOwner').innerText = data.owner;
@@ -871,7 +862,6 @@
                 diffRows += makeDiffRow('Mức tiêu hao', old.fuelConsumption, data.fuelConsumption);
                 diffRows += makeDiffRow('Giá thuê niêm yết', old.price, data.price, true, ' đ/ngày');
                 diffRows += makeDiffRow('Giá ưu đãi (Khuyến mãi)', old.salePrice, data.salePrice, true, ' đ/ngày');
-                diffRows += makeDiffRow('Phụ phí tài xế riêng', old.driverFee, data.driverFee, true, ' đ/ngày');
                 diffRows += makeDiffRow('Giới hạn quãng đường', `${old.mileageLimit || 350} km/ngày`, `${data.mileageLimit || 350} km/ngày`);
                 diffRows += makeDiffRow('Phụ phí vượt quãng đường', old.extraFeePerKm, data.extraFeePerKm, true, ' đ/km');
                 diffRows += makeDiffRow('Phí giao xe tận nơi', old.deliveryFee, data.deliveryFee, true, ' đ');

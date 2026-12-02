@@ -49,9 +49,8 @@ namespace CarRental.ViewModels
         [Display(Name = "Ảnh mặt sau CCCD")]
         public IFormFile? IdCardBackFile { get; set; }
 
-        [Required(ErrorMessage = "Vui lòng nhập số Giấy phép lái xe")]
         [Display(Name = "Số Giấy phép lái xe (GPLX)")]
-        public string LicenseNumber { get; set; } = string.Empty;
+        public string? LicenseNumber { get; set; } = string.Empty;
 
         [Display(Name = "Hạng GPLX")]
         public string LicenseClass { get; set; } = "B2";

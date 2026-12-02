@@ -11,7 +11,7 @@
         <h4 class="fw-bold mb-1" style="color: #0f172a;">
             <i class="bi bi-person-check-fill text-primary me-2"></i> Duyệt hồ sơ Đối tác Chủ xe
         </h4>
-        <div class="text-muted small">Kiểm tra thông tin định danh (CCCD), giấy phép lái xe (GPLX) và tài khoản ngân hàng thụ hưởng.</div>
+        <div class="text-muted small">Kiểm tra thông tin định danh (CCCD 2 mặt) và tài khoản ngân hàng thụ hưởng của Đối tác Chủ xe.</div>
     </div>
 
     <div class="d-flex align-items-center gap-2">
@@ -28,7 +28,7 @@
             <div class="col-md-5">
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                    <input type="text" name="q" value="@searchQuery" class="form-control border-start-0" placeholder="Tìm theo tên, SĐT, email, CCCD, GPLX..." />
+                    <input type="text" name="q" value="@searchQuery" class="form-control border-start-0" placeholder="Tìm theo tên, SĐT, email, CCCD, ngân hàng..." />
                 </div>
             </div>
             <div class="col-md-2">
@@ -57,7 +57,6 @@
                     <th class="ps-3 py-3">Mã & Thời gian</th>
                     <th class="py-3">Họ và tên / Liên hệ</th>
                     <th class="py-3">Định danh CCCD</th>
-                    <th class="py-3">Bằng lái xe (GPLX)</th>
                     <th class="py-3">Ngân hàng thụ hưởng</th>
                     <th class="py-3 text-center">Trạng thái</th>
                     <th class="pe-3 py-3 text-end">Thao tác</th>
@@ -67,7 +66,7 @@
                 @if (Model == null || !Model.Any())
                 {
                     <tr>
-                        <td colspan="7" class="text-center py-5 text-muted">
+                        <td colspan="6" class="text-center py-5 text-muted">
                             <i class="bi bi-folder2-open fs-1 d-block mb-2 text-secondary opacity-50"></i>
                             Không có hồ sơ nào khớp với điều kiện tìm kiếm.
                         </td>
@@ -110,28 +109,6 @@
                                         </button>
                                     }
                                 </div>
-                            </td>
-
-                            <td>
-                                <div class="fw-semibold font-monospace text-dark">@item.LicenseNumber</div>
-                                <span class="badge bg-info-subtle text-info border border-info-subtle" style="font-size: 11px;">Hạng: @item.LicenseClass</span>
-                                @if (!string.IsNullOrEmpty(item.LicenseImage) || !string.IsNullOrEmpty(item.LicenseBackImage))
-                                {
-                                    <div class="d-flex flex-wrap gap-1 mt-1">
-                                        @if (!string.IsNullOrEmpty(item.LicenseImage))
-                                        {
-                                            <button type="button" class="btn btn-outline-info btn-sm py-0 px-1.5" style="font-size: 11px;" onclick="viewImageModal('/files/KYC/@item.LicenseImage', 'Mặt trước GPLX: @item.FullName')">
-                                                <i class="bi bi-person-vcard"></i> GPLX trước
-                                            </button>
-                                        }
-                                        @if (!string.IsNullOrEmpty(item.LicenseBackImage))
-                                        {
-                                            <button type="button" class="btn btn-outline-info btn-sm py-0 px-1.5" style="font-size: 11px;" onclick="viewImageModal('/files/KYC/@item.LicenseBackImage', 'Mặt sau GPLX: @item.FullName')">
-                                                <i class="bi bi-card-text"></i> GPLX sau
-                                            </button>
-                                        }
-                                    </div>
-                                }
                             </td>
 
                             <td>

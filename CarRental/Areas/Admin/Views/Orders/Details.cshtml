@@ -1,0 +1,273 @@
+@model CarRental.Models.CarRentalOrder
+@using System.Text.RegularExpressions
+@{
+    ViewData["Title"] = $"Giao dịch #RC-{Model.OrderId}";
+    var detail = Model.OrderDetails != null && Model.OrderDetails.Count > 0 ? Model.OrderDetails.FirstOrDefault() : null;
+    var car = detail?.Car;
+    var owner = car?.Owner;
+    var adminDelivery = CarRental.Utilities.Function.ParseOrderDeliveryInfo(Model.Notes);
+
+    decimal totalAmount = (Model.Deposit ?? 0m) + (Model.Payment ?? 0m);
+    if (totalAmount <= 0 && detail != null)
+    {
+        totalAmount = detail.Price ?? 0m;
+    }
+    decimal depositAmount = Model.Deposit ?? Math.Round(totalAmount * 0.3m, 0);
+    decimal remainingAmount = Model.Payment ?? Math.Max(0m, totalAmount - depositAmount);
+    decimal feeRate = Model.PlatformFeeRate ?? 10m;
+    decimal platformFee = Model.PlatformFee ?? Math.Round(totalAmount * (feeRate / 100m), 0);
+    decimal ownerNet = Math.Max(0m, totalAmount - platformFee);
+
+    var isUnpaidZp = Model.StatusId == 1 && CarRental.Utilities.Function.ParseZaloPayPending(Model.Notes).IsPendingPayment;
+    var statusName = isUnpaidZp ? "Chưa thanh toán" : (Model.Status?.StatusDescription ?? "Chờ xử lý");
+    var badgeClass = isUnpaidZp ? "badge-danger" : Model.StatusId switch
+    {
+        1 => "badge-pending",
+        2 => "badge-danger",
+        3 => "badge-pending",
+        4 => "badge-rented",
+        5 => "badge-ready",
+        _ => "badge-neutral"
+    };
+
+    // Làm sạch ghi chú: loại bỏ các tag kỹ thuật nội bộ như ZaloPayPending / ZaloPayUrl
+    var noteItems = new List<string>();
+    if (!string.IsNullOrWhiteSpace(Model.Notes))
+    {
+        string cleaned = Regex.Replace(Model.Notes, @"\[ZaloPayPending:[^\]]*\]", "", RegexOptions.IgnoreCase);
+        cleaned = Regex.Replace(cleaned, @"\[ZaloPayUrl:[^\]]*\]", "", RegexOptions.IgnoreCase);
+        cleaned = Regex.Replace(cleaned, @"https?://\S+", "", RegexOptions.IgnoreCase);
+
+        foreach (var part in cleaned.Split('|', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var s = part.Trim().Trim('[', ']').Trim();
+            if (string.IsNullOrWhiteSpace(s)) continue;
+            if (s.StartsWith("Hình thức:", StringComparison.OrdinalIgnoreCase)) continue;
+            if (s.StartsWith("Nhận xe:", StringComparison.OrdinalIgnoreCase)) continue;
+            noteItems.Add(s);
+        }
+    }
+}
+
+<div class="container-fluid px-0">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <h1 class="h3 fw-bold mb-0 text-dark tracking-tight">Chi tiết Giao dịch #RC-@Model.OrderId</h1>
+                <span class="status-badge @badgeClass">@statusName</span>
+            </div>
+            <p class="text-muted small mb-0 mt-1">Thông tin hợp đồng thuê xe tự lái, đối soát tiền cọc và hoa hồng sàn giữa Khách thuê và Chủ xe.</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-light btn-sm rounded-pill px-3 py-2 border fw-semibold text-nowrap">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Cột trái: Thông tin xe, lịch trình & các bên giao dịch -->
+        <div class="col-12 col-xl-7">
+            <div class="recar-panel mb-4">
+                <div class="recar-panel-header">
+                    <h2 class="h6 fw-bold mb-0 text-dark">
+                        <i class="bi bi-car-front text-primary me-2"></i> Thông tin xe &amp; Lịch trình thuê
+                    </h2>
+                    <span class="font-mono-plate">#RC-@Model.OrderId</span>
+                </div>
+                <div class="p-4">
+                    <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                        <img src="@(string.IsNullOrEmpty(car?.Image) ? "/images/cars/car-sedan.jpg" : car.Image)" alt="Car" class="rounded-3 object-fit-cover shadow-sm flex-shrink-0" style="width: 100px; height: 70px;" onerror="this.onerror=null;this.src='/images/cars/car-sedan.jpg';" />
+                        <div>
+                            <h5 class="fw-bold text-dark mb-1">@(car?.CarName ?? "Thuê xe tự lái ReCar")</h5>
+                            <div class="d-flex align-items-center flex-wrap gap-2 text-muted small">
+                                <span class="font-mono-plate">@(car?.LicensePlate ?? "Đang cập nhật")</span>
+                                <span>·</span>
+                                <span>@(car?.CarBrand ?? "ReCar")</span>
+                                <span>·</span>
+                                <span>@(car?.Seat ?? 5) chỗ</span>
+                                <span>·</span>
+                                <span>@(car?.Transmission ?? "Tự động")</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Ngày nhận xe</span>
+                            <div class="fw-bold text-dark mt-1">@((detail?.PickupDate?.ToString("dd/MM/yyyy")) ?? (Model.OrderDate?.ToString("dd/MM/yyyy") ?? "Hôm nay"))</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Ngày hoàn trả</span>
+                            <div class="fw-bold text-dark mt-1">@((detail?.ReturnDate?.ToString("dd/MM/yyyy")) ?? (Model.ReturnDate?.ToString("dd/MM/yyyy") ?? "Chưa trả"))</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Hình thức thuê xe</span>
+                            <div class="fw-bold text-dark mt-1"><i class="bi bi-car-front text-primary me-1"></i>Thuê xe tự lái</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Hình thức nhận xe</span>
+                            <div class="fw-bold mt-1">
+                                @if (adminDelivery.DeliveryMode == "Giao xe tận nơi")
+                                {
+                                    <span class="text-primary"><i class="bi bi-truck me-1"></i>Giao xe tận nơi@(adminDelivery.DeliveryFee > 0 ? $" (+{adminDelivery.DeliveryFee:N0} đ)" : " (Miễn phí)")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-dark"><i class="bi bi-shop me-1"></i>Tại địa chỉ xe</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-top">
+                        <span class="text-muted small d-block mb-2" style="font-size: 0.75rem;">Nhật ký giao dịch &amp; Ghi chú</span>
+                        @if (noteItems.Any())
+                        {
+                            <div class="p-3 rounded-3 bg-light border d-flex flex-column gap-2">
+                                @foreach (var item in noteItems)
+                                {
+                                    <div class="d-flex align-items-start gap-2 small text-dark">
+                                        <i class="bi bi-dot text-primary fs-5 lh-1 flex-shrink-0"></i>
+                                        <span style="line-height: 1.5; word-break: break-word;">@item</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="p-3 rounded-3 bg-light border text-muted small fst-italic">
+                                Không có ghi chú thêm.
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Các bên tham gia giao dịch -->
+            <div class="row g-4">
+                <div class="col-12 col-md-6">
+                    <div class="recar-panel mb-0 h-100">
+                        <div class="recar-panel-header">
+                            <h2 class="h6 fw-bold mb-0 text-dark">
+                                <i class="bi bi-person text-info me-2"></i> Khách thuê xe
+                            </h2>
+                            @if (Model.CustomerId > 0)
+                            {
+                                <a href="/Admin/UserManagement/Details/@Model.CustomerId" class="btn btn-light btn-sm rounded-pill px-3 py-1 text-primary small fw-semibold border text-nowrap">
+                                    Hồ sơ <i class="bi bi-arrow-up-right"></i>
+                                </a>
+                            }
+                        </div>
+                        <div class="p-4">
+                            <div class="d-flex flex-column gap-3 small">
+                                <div>
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">Họ và tên</span>
+                                    <strong class="text-dark">@(Model.Customer?.FullName ?? Model.Customer?.Name ?? "Khách hàng")</strong>
+                                </div>
+                                <div>
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">Số điện thoại</span>
+                                    <strong class="text-dark"><i class="bi bi-telephone text-primary me-1"></i>@(Model.Customer?.PhoneNumber ?? "Chưa cập nhật")</strong>
+                                </div>
+                                <div>
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">Email</span>
+                                    <span class="text-dark">@(Model.Customer?.Email ?? "Chưa cập nhật")</span>
+                                </div>
+                                <div>
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">Địa chỉ liên hệ</span>
+                                    <span class="text-dark">@(string.IsNullOrWhiteSpace(Model.Customer?.Address) ? "Chưa cập nhật" : Model.Customer.Address)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="recar-panel mb-0 h-100">
+                        <div class="recar-panel-header">
+                            <h2 class="h6 fw-bold mb-0 text-dark">
+                                <i class="bi bi-person-badge text-primary me-2"></i> Đối tác Chủ xe
+                            </h2>
+                            @if (owner != null)
+                            {
+                                <a href="/Admin/UserManagement/Details/@owner.CustomerId" class="btn btn-light btn-sm rounded-pill px-3 py-1 text-primary small fw-semibold border text-nowrap">
+                                    Hồ sơ <i class="bi bi-arrow-up-right"></i>
+                                </a>
+                            }
+                        </div>
+                        <div class="p-4">
+                            <div class="d-flex flex-column gap-3 small">
+                                <div>
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">Chủ sở hữu xe</span>
+                                    <strong class="text-dark">@(owner?.FullName ?? owner?.Name ?? "Đối tác ReCar")</strong>
+                                </div>
+                                <div>
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">Số điện thoại</span>
+                                    <strong class="text-dark"><i class="bi bi-telephone text-primary me-1"></i>@(owner?.PhoneNumber ?? "Chưa cập nhật")</strong>
+                                </div>
+                                <div>
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">Email</span>
+                                    <span class="text-dark">@(owner?.Email ?? "Chưa cập nhật")</span>
+                                </div>
+                                <div>
+                                    <span class="text-muted d-block mb-1" style="font-size: 0.74rem;">Địa chỉ bàn giao xe</span>
+                                    <span class="text-dark">@(string.IsNullOrWhiteSpace(car?.Location) ? (owner?.Address ?? "Chưa cập nhật") : car.Location)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Đối soát tài chính -->
+        <div class="col-12 col-xl-5">
+            <div class="recar-panel mb-0">
+                <div class="recar-panel-header">
+                    <h2 class="h6 fw-bold mb-0 text-dark">
+                        <i class="bi bi-wallet2 text-success me-2"></i> Đối soát tài chính giao dịch
+                    </h2>
+                </div>
+                <div class="p-4">
+                    <div class="d-flex align-items-center justify-content-between p-3 rounded-3 bg-light border mb-4">
+                        <span class="text-muted small fw-semibold">Trạng thái chuyến đi</span>
+                        <span class="status-badge @badgeClass">@statusName</span>
+                    </div>
+
+                    <div class="d-flex flex-column gap-3 small border rounded-3 p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-center pb-2 border-bottom">
+                            <span class="text-muted">Tổng giá trị giao dịch (GMV):</span>
+                            <strong class="text-dark fs-6">@totalAmount.ToString("N0") đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Tiền cọc giữ qua sàn:</span>
+                            <strong class="text-primary">@depositAmount.ToString("N0") đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Còn lại khách trả trực tiếp Chủ xe:</span>
+                            <strong class="text-dark">@remainingAmount.ToString("N0") đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="text-muted">Phí hoa hồng sàn (@(feeRate.ToString("0.#"))%):</span>
+                            <strong class="text-success">+@platformFee.ToString("N0") đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Thu nhập ròng Chủ xe:</span>
+                            <strong class="text-dark">@ownerNet.ToString("N0") đ</strong>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <a asp-action="Index" class="btn btn-light btn-sm flex-grow-1 rounded-pill py-2 border fw-semibold text-nowrap">
+                            <i class="bi bi-arrow-left me-1"></i> Danh sách giao dịch
+                        </a>
+                        <a asp-area="Admin" asp-controller="Finance" asp-action="Index" class="btn btn-primary btn-sm flex-grow-1 rounded-pill py-2 fw-semibold shadow-sm text-nowrap" style="background-color: var(--recar-primary); border: none;">
+                            <i class="bi bi-wallet2 me-1"></i> Sang Tài chính &amp; Đối soát
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

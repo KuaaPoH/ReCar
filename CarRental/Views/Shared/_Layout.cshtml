@@ -24,17 +24,55 @@
 <body>
 
     <!-- ReCar Header (Pixel-perfect Ảnh 1) -->
+    @{
+        bool isLoggedHeader = Function.IsLogin(Context.Session);
+        int headerAccId = isLoggedHeader ? Function.GetAccountId(Context.Session) : 0;
+        var headerCustomer = headerAccId > 0 ? _db.Customers.FirstOrDefault(c => c.CustomerId == headerAccId) : null;
+        bool isHeaderOwnerOrAdmin = headerCustomer != null && (headerCustomer.RoleId == 3 || headerCustomer.RoleId == 1);
+        CarRental.Models.CarOwnerRegistration? headerOwnerReg = null;
+        if (isLoggedHeader && !isHeaderOwnerOrAdmin && headerCustomer != null)
+        {
+            headerOwnerReg = _db.CarOwnerRegistrations
+                .OrderByDescending(r => r.CreatedAt)
+                .FirstOrDefault(r => r.CustomerId == headerAccId || r.Email == headerCustomer.Email);
+        }
+        bool isOwnerRegPending = headerOwnerReg != null && string.Equals(headerOwnerReg.Status, "Pending", StringComparison.OrdinalIgnoreCase);
+    }
     <header class="recar-navbar">
         <div class="recar-navbar-container">
-            <!-- Logo -->
-            <a href="/" class="d-flex align-items-center gap-2 text-decoration-none">
-                <span style="width: 36px; height: 36px; border-radius: 8px; background-color: var(--recar-primary); color: #fff; display: flex; align-items: center; justify-content: center;">
-                    <i class="bi bi-car-front-fill fs-5"></i>
-                </span>
-                <span style="font-size: 20px; font-weight: 800; color: var(--recar-navy); letter-spacing: -0.5px;">
-                    Re<span style="color: var(--recar-primary);">Car</span>
-                </span>
-            </a>
+            <!-- Logo & Nút Trở thành chủ xe -->
+            <div class="d-flex align-items-center gap-3">
+                <a href="/" class="d-flex align-items-center gap-2 text-decoration-none">
+                    <span style="width: 36px; height: 36px; border-radius: 8px; background-color: var(--recar-primary); color: #fff; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-car-front-fill fs-5"></i>
+                    </span>
+                    <span style="font-size: 20px; font-weight: 800; color: var(--recar-navy); letter-spacing: -0.5px;">
+                        Re<span style="color: var(--recar-primary);">Car</span>
+                    </span>
+                </a>
+
+                @if (!isHeaderOwnerOrAdmin)
+                {
+                    if (isOwnerRegPending)
+                    {
+                        <a href="/CarOwner/Register/Pending"
+                           class="d-none d-sm-inline-flex align-items-center gap-1.5 text-decoration-none fw-semibold"
+                           style="background-color: #fef3c7; border: 1.5px solid #f59e0b; color: #b45309; border-radius: 8px; padding: 6px 14px; font-size: 13px; white-space: nowrap; transition: all 0.2s;"
+                           title="Hồ sơ đăng ký chủ xe đang chờ duyệt — Bấm để xem tiến độ">
+                            <i class="bi bi-hourglass-split"></i>
+                            <span>Đang chờ duyệt chủ xe</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <a href="/CarOwner/Register"
+                           class="d-none d-sm-inline-flex align-items-center text-decoration-none fw-medium"
+                           style="border: 1.5px solid var(--recar-primary); color: var(--recar-primary); background-color: transparent; border-radius: 8px; padding: 6px 14px; font-size: 13px; white-space: nowrap; transition: all 0.2s;">
+                            Trở thành chủ xe
+                        </a>
+                    }
+                }
+            </div>
 
             <!-- Navigation Links (Pill Style) -->
             @{

@@ -18,14 +18,11 @@
     string idCard = Model?.IdCard ?? "079204008921";
     string idMasked = idCard.Length > 4 ? idCard.Substring(0, idCard.Length - 4) + "****" : idCard;
 
-    string licNum = Model?.LicenseNumber ?? "790158291042";
-    string licMasked = licNum.Length > 4 ? licNum.Substring(0, licNum.Length - 4) + "****" : licNum;
-
     string rejectReason = !string.IsNullOrWhiteSpace(Model?.RejectReason) 
         ? Model.RejectReason 
         : "Ảnh CCCD mặt sau bị mờ/lóa sáng, chưa đọc rõ ngày cấp và nơi cấp. Vui lòng chụp lại ảnh rõ nét.";
 
-    // Helper chuẩn hóa đường dẫn ảnh tài liệu (CCCD, GPLX)
+    // Helper chuẩn hóa đường dẫn ảnh tài liệu (CCCD)
     string ResolveDocUrl(string? rawPath)
     {
         if (string.IsNullOrWhiteSpace(rawPath)) return "";
@@ -40,19 +37,11 @@
             return "/files/KYC/" + p;
         }
 
-        if (System.IO.File.Exists(System.IO.Path.Combine(root, "CarRental", "wwwroot", "files", "license", p)) ||
-            System.IO.File.Exists(System.IO.Path.Combine(root, "wwwroot", "files", "license", p)))
-        {
-            return "/files/license/" + p;
-        }
-
         return "/files/KYC/" + p;
     }
 
     string cccdFrontUrl = ResolveDocUrl(Model?.IdCardFrontImage);
     string cccdBackUrl = ResolveDocUrl(Model?.IdCardBackImage);
-    string licenseUrl = ResolveDocUrl(Model?.LicenseImage);
-    string licenseBackUrl = ResolveDocUrl(Model?.LicenseBackImage);
 }
 
 @Html.AntiForgeryToken()
@@ -74,15 +63,15 @@
         @if (!isHostLayout)
         {
             <div class="mb-3">
-                <a href="/Accounts#carowner" class="text-decoration-none text-muted small d-inline-flex align-items-center gap-1.5 fw-semibold hover-primary">
+                <a href="/Accounts?tab=car-owner-register" class="text-decoration-none text-muted small d-inline-flex align-items-center gap-2 fw-semibold hover-primary">
                     <i class="bi bi-arrow-left"></i> Quay lại tài khoản cá nhân
                 </a>
             </div>
         }
 
-        <div class="space-y-6">
+        <div class="d-flex flex-column gap-4">
             <!-- Header Page Header -->
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div>
                     <h1 class="h4 fw-bold text-dark mb-1">
                         @(isRejected ? "Hồ sơ cần bổ sung" : (isHostLayout ? "Hồ sơ pháp lý & Ngân hàng" : "Hồ sơ Đăng ký Đối tác Chủ xe"))
@@ -94,7 +83,7 @@
                 <div>
                     @if (isRejected)
                     {
-                        <a href="/CarOwner/Register/Pending" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 fw-semibold text-secondary small d-inline-flex align-items-center gap-1">
+                        <a href="/CarOwner/Register/Pending" class="btn btn-sm btn-light border rounded-pill px-3 py-2 fw-semibold text-secondary small d-inline-flex align-items-center gap-2">
                             <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i> Xem trạng thái chuẩn
                         </a>
                     }
@@ -104,7 +93,7 @@
             <!-- BANNER TRẠNG THÁI HỒ SƠ THEO MẪU PARTNER PROFILE -->
             @if (isApproved)
             {
-                <div class="d-flex align-items-center gap-3 rounded-xl bg-success-soft p-3.5 mb-4">
+                <div class="d-flex align-items-center gap-3 rounded-4 bg-success-soft p-3">
                     <i data-lucide="shield-check" class="flex-shrink-0" style="width: 22px; height: 22px;"></i>
                     <p class="small fw-semibold mb-0">
                         Hồ sơ đối tác đã được duyệt — bạn có thể sử dụng đầy đủ mọi chức năng quản lý xe và nhận đơn trên ReCar Host Pro.
@@ -113,10 +102,10 @@
             }
             else if (isPending)
             {
-                <div class="d-flex align-items-start gap-3 rounded-xl bg-warning-soft p-3.5 mb-4">
-                    <i data-lucide="clock" class="flex-shrink-0 mt-0.5" style="width: 20px; height: 20px;"></i>
+                <div class="d-flex align-items-start gap-3 rounded-4 bg-warning-soft p-3">
+                    <i data-lucide="clock" class="flex-shrink-0 mt-1" style="width: 20px; height: 20px;"></i>
                     <div class="small">
-                        <p class="fw-bold mb-0.5">Hồ sơ đang được xét duyệt</p>
+                        <p class="fw-bold mb-1">Hồ sơ đang được xét duyệt</p>
                         <p class="mb-0 text-muted">
                             Gửi lúc @((Model?.CreatedAt ?? DateTime.Now).ToString("HH:mm dd/MM/yyyy")). Thông thường mất 1–2 ngày làm việc; bạn sẽ nhận thông báo khi có kết quả.
                         </p>
@@ -125,8 +114,8 @@
             }
             else if (isRejected)
             {
-                <div class="d-flex align-items-start gap-3 rounded-xl bg-destructive-soft p-3.5 mb-4">
-                    <i data-lucide="x-circle" class="flex-shrink-0 mt-0.5" style="width: 22px; height: 22px;"></i>
+                <div class="d-flex align-items-start gap-3 rounded-4 bg-destructive-soft p-3">
+                    <i data-lucide="x-circle" class="flex-shrink-0 mt-1" style="width: 22px; height: 22px;"></i>
                     <div class="small">
                         <p class="fw-bold mb-1">Hồ sơ bị từ chối</p>
                         <p class="mb-2">@rejectReason</p>
@@ -138,7 +127,7 @@
                 </div>
             }
 
-            <!-- 2 CARD BỐ CỤC 2 CỘT CHUẨN MẪU PARTNERPROFILE.TSX -->
+            <!-- 2 CARD BỐ CỤC 2 CỘT CHUẨN -->
             <div class="row g-4">
                 <!-- CỘT 1: HỒ SƠ ĐỊNH DANH (ID CARD) -->
                 <div class="col-12 col-lg-6">
@@ -160,23 +149,23 @@
                                     <dd class="font-monospace fw-semibold text-dark mb-0 fs-6">@idMasked</dd>
                                 </div>
                                 <div class="col-6">
-                                    <dt class="text-muted" style="font-size: 0.72rem;">Số GPLX</dt>
-                                    <dd class="font-monospace fw-semibold text-dark mb-0 fs-6">@licMasked</dd>
+                                    <dt class="text-muted" style="font-size: 0.72rem;">Ngày cấp CCCD</dt>
+                                    <dd class="fw-semibold text-dark mb-0 fs-6">@(Model?.IdCardIssueDate?.ToString("dd/MM/yyyy") ?? "Chưa cập nhật")</dd>
                                 </div>
                                 <div class="col-6">
-                                    <dt class="text-muted" style="font-size: 0.72rem;">Hạng GPLX</dt>
-                                    <dd class="fw-bold text-dark mb-0 fs-6">@(Model?.LicenseClass ?? "B2")</dd>
+                                    <dt class="text-muted" style="font-size: 0.72rem;">Nơi cấp CCCD</dt>
+                                    <dd class="fw-semibold text-dark mb-0 fs-6">@(string.IsNullOrWhiteSpace(Model?.IdCardIssuePlace) ? "Cục CS QLHC" : Model.IdCardIssuePlace)</dd>
                                 </div>
                             </dl>
 
-                            <!-- Lưới 4 ô giấy tờ tài liệu -->
-                            <div class="row g-2.5 mb-3">
+                            <!-- Lưới 2 ô giấy tờ CCCD -->
+                            <div class="row g-3 mb-3">
                                 <div class="col-6">
                                     <div class="doc-slot-box" onclick="previewDocImage('@cccdFrontUrl', 'CCCD mặt trước')">
                                         @if (!string.IsNullOrEmpty(cccdFrontUrl))
                                         {
                                             <img src="@cccdFrontUrl" alt="CCCD Trước" onerror="this.onerror=null; this.src='/images/cars/hero.jpg';" />
-                                            <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-1" style="font-size: 0.65rem;">CCCD mặt trước</span>
+                                            <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-2" style="font-size: 0.7rem;">CCCD mặt trước</span>
                                         }
                                         else
                                         {
@@ -192,7 +181,7 @@
                                         @if (!string.IsNullOrEmpty(cccdBackUrl))
                                         {
                                             <img src="@cccdBackUrl" alt="CCCD Sau" onerror="this.onerror=null; this.src='/images/cars/hero.jpg';" />
-                                            <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-1" style="font-size: 0.65rem;">CCCD mặt sau</span>
+                                            <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-2" style="font-size: 0.7rem;">CCCD mặt sau</span>
                                         }
                                         else
                                         {
@@ -202,43 +191,11 @@
                                         }
                                     </div>
                                 </div>
-
-                                <div class="col-6">
-                                    <div class="doc-slot-box" onclick="previewDocImage('@licenseUrl', 'Giấy phép lái xe (GPLX)')">
-                                        @if (!string.IsNullOrEmpty(licenseUrl))
-                                        {
-                                            <img src="@licenseUrl" alt="GPLX" onerror="this.onerror=null; this.src='/images/cars/hero.jpg';" />
-                                            <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-1" style="font-size: 0.65rem;">GPLX mặt trước</span>
-                                        }
-                                        else
-                                        {
-                                            <i data-lucide="file-check-2" class="text-primary mb-1" style="width: 22px; height: 22px;"></i>
-                                            <span class="fw-semibold text-dark" style="font-size: 0.76rem;">GPLX</span>
-                                            <span class="text-muted" style="font-size: 0.68rem;">chưa tải lên</span>
-                                        }
-                                    </div>
-                                </div>
-
-                                <div class="col-6">
-                                    <div class="doc-slot-box" onclick="previewDocImage('@licenseBackUrl', 'GPLX mặt sau')">
-                                        @if (!string.IsNullOrEmpty(licenseBackUrl))
-                                        {
-                                            <img src="@licenseBackUrl" alt="GPLX mặt sau" onerror="this.onerror=null; this.src='/files/license/@(Model?.LicenseBackImage)';" />
-                                            <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-1" style="font-size: 0.65rem;">GPLX mặt sau</span>
-                                        }
-                                        else
-                                        {
-                                            <i data-lucide="file-check-2" class="text-primary mb-1" style="width: 22px; height: 22px;"></i>
-                                            <span class="fw-semibold text-dark" style="font-size: 0.76rem;">GPLX mặt sau</span>
-                                            <span class="text-muted" style="font-size: 0.68rem;">chưa tải lên</span>
-                                        }
-                                    </div>
-                                </div>
                             </div>
 
                             @if (isRejected || isPending)
                             {
-                                <a href="/CarOwner/Register?edit=true" class="btn btn-outline-secondary rounded-xl px-3.5 py-2 fw-semibold small d-inline-flex align-items-center gap-1.5 mt-2">
+                                <a href="/CarOwner/Register?edit=true" class="btn btn-outline-secondary rounded-3 px-3 py-2 fw-semibold small d-inline-flex align-items-center gap-2 mt-2">
                                     <i data-lucide="upload-cloud" style="width: 15px; height: 15px;"></i> Cập nhật / Tải lại giấy tờ
                                 </a>
                             }
@@ -264,10 +221,10 @@
                             </p>
 
                             <form id="bankUpdateForm" onsubmit="handleBankSubmit(event)">
-                                <div class="space-y-4">
+                                <div class="d-flex flex-column gap-3">
                                     <!-- 1. Tên ngân hàng -->
                                     <div>
-                                        <label class="form-label fw-semibold text-dark small mb-1.5">Tên ngân hàng thụ hưởng</label>
+                                        <label class="form-label fw-semibold text-dark small mb-2">Tên ngân hàng thụ hưởng</label>
                                         <div class="input-group">
                                             <input type="text" class="form-control" name="bankName" id="bankNameInput" 
                                                    list="bankOptions" value="@(Model?.BankName ?? "Vietcombank")" 
@@ -283,7 +240,7 @@
 
                                     <!-- 2. Số tài khoản -->
                                     <div>
-                                        <label class="form-label fw-semibold text-dark small mb-1.5">Số tài khoản ngân hàng</label>
+                                        <label class="form-label fw-semibold text-dark small mb-2">Số tài khoản ngân hàng</label>
                                         <input type="text" class="form-control font-monospace" name="accountNumber" id="accountNumberInput" 
                                                value="@(Model?.AccountNumber ?? "9876543210")" 
                                                placeholder="Chỉ nhập chữ số (6 - 19 số)" 
@@ -292,7 +249,7 @@
 
                                     <!-- 3. Chủ tài khoản -->
                                     <div>
-                                        <label class="form-label fw-semibold text-dark small mb-1.5">Chủ tài khoản (IN HOA KHÔNG DẤU)</label>
+                                        <label class="form-label fw-semibold text-dark small mb-2">Chủ tài khoản (IN HOA KHÔNG DẤU)</label>
                                         <input type="text" class="form-control font-monospace text-uppercase" name="accountHolder" id="accountHolderInput" 
                                                value="@(Model?.AccountHolder ?? "NGUYEN VAN A")" 
                                                placeholder="VD: NGUYEN VAN A" 
@@ -301,7 +258,7 @@
 
                                     <!-- Nút Submit -->
                                     <div class="pt-2">
-                                        <button type="submit" class="btn btn-primary rounded-xl px-4 py-2.5 fw-bold d-inline-flex align-items-center gap-2" 
+                                        <button type="submit" class="btn btn-primary rounded-3 px-4 py-2 fw-bold d-inline-flex align-items-center gap-2" 
                                                 id="bankSubmitBtn" style="background-color: #0284c7; border-color: #0284c7;">
                                             <i data-lucide="check" style="width: 16px; height: 16px;"></i>
                                             <span>@(isRejected ? "Gửi lại hồ sơ" : "Lưu thông tin")</span>

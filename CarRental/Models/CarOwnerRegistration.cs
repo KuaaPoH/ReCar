@@ -45,9 +45,8 @@ namespace CarRental.Models
         [StringLength(255)]
         public string? IdCardBackImage { get; set; }
 
-        [Required(ErrorMessage = "Vui lòng nhập số Giấy phép lái xe (GPLX)")]
-        [StringLength(25)]
-        public string LicenseNumber { get; set; } = string.Empty;
+        [StringLength(50)]
+        public string? LicenseNumber { get; set; } = string.Empty;
 
         [StringLength(20)]
         public string? LicenseClass { get; set; } = "B2"; // B1, B2, C...

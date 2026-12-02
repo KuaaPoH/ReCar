@@ -50,7 +50,8 @@ namespace CarRental.Areas.Admin.Controllers
                                          r.Phone.Contains(q) ||
                                          r.Email.ToLower().Contains(q) ||
                                          r.IdCard.Contains(q) ||
-                                         r.LicenseNumber.Contains(q));
+                                         r.BankName.ToLower().Contains(q) ||
+                                         r.AccountNumber.Contains(q));
             }
 
             // Ưu tiên hiển thị hồ sơ Pending lên đầu, sau đó sắp xếp theo thời gian mới nhất
@@ -97,7 +98,10 @@ namespace CarRental.Areas.Admin.Controllers
                 customer.FullName = reg.FullName;
                 customer.PhoneNumber = reg.Phone;
                 customer.Idcard = reg.IdCard;
-                customer.LicenseNumber = reg.LicenseNumber;
+                if (!string.IsNullOrWhiteSpace(reg.LicenseNumber))
+                {
+                    customer.LicenseNumber = reg.LicenseNumber;
+                }
                 customer.Bank = reg.BankName;
                 customer.AccountNumber = reg.AccountNumber;
                 customer.CompanyName = reg.AccountHolder;

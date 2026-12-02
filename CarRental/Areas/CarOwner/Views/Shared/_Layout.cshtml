@@ -154,6 +154,14 @@
                         .ToList();
 
                     var ownerCurPath = Context.Request.Path.Value ?? "";
+                    int activeTripsBadgeCount = 0;
+                    try
+                    {
+                        activeTripsBadgeCount = _db.CarRentalOrders
+                            .Count(o => (o.StatusId == 3 || o.StatusId == 4) &&
+                                        o.OrderDetails.Any(od => od.Car != null && od.Car.OwnerId == ownerAccountId));
+                    }
+                    catch { }
 
                     foreach (var group in hostParentGroups)
                     {
@@ -182,6 +190,10 @@
                                 <a href="@itemUrl" class="sidebar-nav-link @(isItemActive ? "active" : "")" title="@item.Title">
                                     <i class="bi @iconClass" style="font-size: 1.05rem;"></i>
                                     <span class="sidebar-hide-on-collapse">@item.Title</span>
+                                    @if (itemUrl.Contains("/CarOwner/Orders", StringComparison.OrdinalIgnoreCase) && activeTripsBadgeCount > 0)
+                                    {
+                                        <span class="badge bg-info text-dark fw-bold rounded-pill ms-auto sidebar-hide-on-collapse" style="font-size: 0.7rem;" title="Đơn đang thực hiện & chờ bàn giao">@activeTripsBadgeCount</span>
+                                    }
                                 </a>
                             }
                         }

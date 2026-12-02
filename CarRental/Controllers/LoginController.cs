@@ -19,9 +19,17 @@ namespace CarRental.Controllers
         [HttpGet]
         public IActionResult Index(string? ReturnUrl = null)
         {
-            // Nếu đã đăng nhập thì không cho vào lại trang Login, chuyển thẳng về Trang chủ
+            // Nếu đã đăng nhập thì không cho vào lại trang Login, chuyển thẳng về phân hệ tương ứng
             if (Function.IsLogin(HttpContext.Session))
             {
+                if (Function.IsCarOwnerLogin(HttpContext.Session))
+                {
+                    return RedirectToAction("Index", "Home", new { area = "CarOwner" });
+                }
+                if (Function.IsAdmin(HttpContext.Session))
+                {
+                    return RedirectToAction("Index", "Home", new { area = "Admin" });
+                }
                 return RedirectToAction("Index", "Home");
             }
 
@@ -84,20 +92,43 @@ namespace CarRental.Controllers
                 Function.SetPhone(HttpContext.Session, check.PhoneNumber ?? string.Empty);
                 Function.SetAvatar(HttpContext.Session, check.Avartar ?? string.Empty);
 
-                // Nếu tài khoản có quyền Chủ xe (RoleId = 3), thiết lập luôn CarOwner Session đồng bộ
+                bool hasSpecificReturnUrl = !string.IsNullOrWhiteSpace(ReturnUrl)
+                    && Url.IsLocalUrl(ReturnUrl)
+                    && !ReturnUrl.Equals("/", StringComparison.OrdinalIgnoreCase)
+                    && !ReturnUrl.Equals("/Home", StringComparison.OrdinalIgnoreCase)
+                    && !ReturnUrl.Equals("/Home/Index", StringComparison.OrdinalIgnoreCase)
+                    && !ReturnUrl.StartsWith("/Login", StringComparison.OrdinalIgnoreCase);
+
+                // Nếu tài khoản có quyền Chủ xe (RoleId = 3), thiết lập CarOwner Session và chuyển thẳng vào giao diện quản lý Chủ xe
                 if (check.RoleId == 3)
                 {
                     Function.SetCarOwnerSession(HttpContext.Session, check.CustomerId, check.Username ?? check.Name ?? "Chủ xe", check.Email ?? string.Empty, check.FullName ?? check.Name ?? "Chủ xe");
+                    if (hasSpecificReturnUrl)
+                    {
+                        return Redirect(ReturnUrl!);
+                    }
+                    return RedirectToAction("Index", "Home", new { area = "CarOwner" });
                 }
                 else
                 {
                     Function.SetCarOwnerAccountId(HttpContext.Session, 0);
                 }
 
-                // Nếu có ReturnUrl hợp lệ thì quay lại đúng trang trước đó, ngược lại về Trang chủ
-                if (!string.IsNullOrEmpty(ReturnUrl) && Url.IsLocalUrl(ReturnUrl) && !ReturnUrl.StartsWith("/Login", StringComparison.OrdinalIgnoreCase))
+                // Nếu tài khoản là Admin (RoleId = 1), thiết lập Admin Session và chuyển thẳng vào trang Admin
+                if (check.RoleId == 1)
                 {
-                    return Redirect(ReturnUrl);
+                    Function.SetAdminSession(HttpContext.Session, check.CustomerId, string.IsNullOrEmpty(check.Username) ? "Admin" : check.Username, check.Email ?? string.Empty, check.Avartar ?? string.Empty);
+                    if (hasSpecificReturnUrl)
+                    {
+                        return Redirect(ReturnUrl!);
+                    }
+                    return RedirectToAction("Index", "Home", new { area = "Admin" });
+                }
+
+                // Nếu có ReturnUrl hợp lệ thì quay lại đúng trang trước đó, ngược lại về Trang chủ
+                if (hasSpecificReturnUrl)
+                {
+                    return Redirect(ReturnUrl!);
                 }
 
                 return RedirectToAction("Index", "Home");

@@ -26,14 +26,36 @@ namespace CarRental.Areas.Admin.Controllers
 
         public IActionResult Details(int? id)
         {
-            if (id == null || id == 0) return RedirectToAction("Index");
-            return RedirectToAction("Edit", new { id = id });
+            if (!CheckAdmin())
+            {
+                return RedirectToAction("Index", "Login", new { area = "Admin" });
+            }
+
+            if (id == null || id == 0)
+            {
+                return RedirectToAction("Index");
+            }
+
+            var order = _context.CarRentalOrders
+                .Include(o => o.Customer)
+                .Include(o => o.Status)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.Car)
+                        .ThenInclude(c => c!.Owner)
+                .FirstOrDefault(o => o.OrderId == id);
+
+            if (order == null)
+            {
+                return NotFound();
+            }
+
+            return View("Details", order);
         }
 
         public IActionResult OrderDetails(int? id)
         {
             if (id == null || id == 0) return RedirectToAction("Index");
-            return RedirectToAction("Edit", new { id = id });
+            return RedirectToAction("Details", new { id = id });
         }
 
         public IActionResult Index(int? filterStatusId, string? q)
@@ -80,51 +102,11 @@ namespace CarRental.Areas.Admin.Controllers
 
             if (id == null || id == 0)
             {
-                return NotFound();
+                return RedirectToAction("Index");
             }
 
-            var order = _context.CarRentalOrders
-                .Include(o => o.Customer)
-                .Include(o => o.Status)
-                .Include(o => o.OrderDetails)
-                    .ThenInclude(od => od.Car)
-                .FirstOrDefault(o => o.OrderId == id);
-
-            if (order == null)
-            {
-                return NotFound();
-            }
-
-            ViewBag.OrderStatuses = new SelectList(_context.OrderStatuses.ToList(), "StatusId", "StatusDescription", order.StatusId);
-            return View(order);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult Edit(CarRentalOrder o)
-        {
-            if (!CheckAdmin())
-            {
-                return RedirectToAction("Index", "Login", new { area = "Admin" });
-            }
-
-            var existingOrder = _context.CarRentalOrders
-                .Include(order => order.Customer)
-                .Include(c => c.OrderDetails)
-                .FirstOrDefault(order => order.OrderId == o.OrderId);
-
-            if (existingOrder == null)
-            {
-                return NotFound();
-            }
-
-            existingOrder.StatusId = o.StatusId;
-            existingOrder.Notes = o.Notes;
-
-            _context.CarRentalOrders.Update(existingOrder);
-            _context.SaveChanges();
-
-            return RedirectToAction("Index");
+            // Admin chỉ đóng vai trò trung gian giám sát, chuyển hướng về trang Chi tiết Chỉ xem
+            return RedirectToAction("Details", new { id = id });
         }
     }
 }

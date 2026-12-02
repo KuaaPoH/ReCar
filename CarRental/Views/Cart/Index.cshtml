@@ -55,14 +55,7 @@
                                         <td>
                                             <a href="/product/@item.CartId" class="fw-bold text-dark text-decoration-none d-block">@item.CarName</a>
                                             <div class="d-flex align-items-center gap-1 mt-1 flex-wrap">
-                                                @if (item.DriveMode == "Có tài xế")
-                                                {
-                                                    <span class="badge bg-warning text-dark"><i class="bi bi-person-badge"></i> Có tài xế</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="badge bg-primary text-white"><i class="bi bi-car-front"></i> Tự lái</span>
-                                                }
+                                                <span class="badge bg-primary text-white"><i class="bi bi-car-front"></i> Tự lái</span>
                                                 @if (item.DeliveryMode == "Giao xe tận nơi")
                                                 {
                                                     <span class="badge bg-info-subtle text-info border border-info-subtle"><i class="bi bi-truck"></i> Giao tận nơi</span>
@@ -72,12 +65,6 @@
                                                     <span class="badge bg-light text-secondary border"><i class="bi bi-shop"></i> Tại địa chỉ xe</span>
                                                 }
                                             </div>
-                                            @if (item.DriverFee > 0)
-                                            {
-                                                <div class="text-muted small mt-1" style="font-size: 0.78rem;">
-                                                    Phí tài xế: <span class="fw-semibold text-primary">+@item.DriverFee.ToString("N0")đ</span> (@days ngày)
-                                                </div>
-                                            }
                                             @if (item.DeliveryFee > 0)
                                             {
                                                 <div class="text-muted small mt-1" style="font-size: 0.78rem;">
@@ -119,16 +106,8 @@
                     
                     <div class="d-flex justify-content-between py-2 border-bottom small">
                         <span class="text-muted">Tiền thuê xe:</span>
-                        <span class="fw-bold text-dark">@((total - Model.Sum(p => p.DriverFee) - Model.Sum(p => p.DeliveryFee)).ToString("N0"))đ</span>
+                        <span class="fw-bold text-dark">@((total - Model.Sum(p => p.DeliveryFee)).ToString("N0"))đ</span>
                     </div>
-
-                    @if (Model.Any(p => p.DriverFee > 0))
-                    {
-                        <div class="d-flex justify-content-between py-2 border-bottom small">
-                            <span class="text-muted">Phụ phí tài xế:</span>
-                            <span class="fw-bold text-primary">+@Model.Sum(p => p.DriverFee).ToString("N0")đ</span>
-                        </div>
-                    }
 
                     @if (Model.Any(p => p.DeliveryFee > 0))
                     {
@@ -159,7 +138,7 @@
                             <div>
                                 <strong>Bảo vệ đặt cọc ReCar (Trung gian):</strong>
                                 <p class="m-0 mt-1" style="font-size: 0.78rem;">
-                                    ReCar là nền tảng trung gian bảo vệ giao dịch. Tiền cọc @depositPct% được giữ an toàn qua cổng VNPay và chỉ giải ngân sau khi hai bên ký kết biên bản bàn giao xe.
+                                    ReCar là nền tảng trung gian bảo vệ giao dịch. Tiền cọc @depositPct% được giữ an toàn qua cổng ZaloPay / Ví ReCar và chỉ giải ngân sau khi hai bên ký kết biên bản bàn giao xe.
                                 </p>
                             </div>
                         </div>

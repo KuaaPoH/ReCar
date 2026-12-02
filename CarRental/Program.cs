@@ -201,7 +201,7 @@ static void EnsureAllTablesExist(DbRenalCarContext context, ILogger logger)
                 `IdCardIssuePlace` VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
                 `IdCardFrontImage` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
                 `IdCardBackImage` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
-                `LicenseNumber` VARCHAR(25) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+                `LicenseNumber` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '',
                 `LicenseClass` VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'B2',
                 `LicenseExpiryDate` DATETIME NULL,
                 `LicenseImage` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
@@ -685,6 +685,13 @@ static void EnsureAllTablesExist(DbRenalCarContext context, ILogger logger)
                 {
                     context.Database.ExecuteSqlRaw("ALTER TABLE `carowner_registrations` ADD COLUMN `LicenseBackImage` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL;");
                 }
+
+                // Đăng ký làm Chủ xe không cần GPLX: cho phép LicenseNumber được phép NULL/rỗng
+                try
+                {
+                    context.Database.ExecuteSqlRaw("ALTER TABLE `carowner_registrations` MODIFY COLUMN `LicenseNumber` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '';");
+                }
+                catch { }
             }
 
             context.Database.ExecuteSqlRaw(@"
@@ -887,6 +894,31 @@ static void EnsureAllTablesExist(DbRenalCarContext context, ILogger logger)
             catch (Exception newsMenuEx)
             {
                 logger.LogWarning(newsMenuEx, "Could not seed News menu: {Message}", newsMenuEx.Message);
+            }
+
+            // Chuẩn hóa tên Menu Đơn thuê trong Admin thành "Giám sát đơn thuê" (chế độ chỉ xem)
+            try
+            {
+                var adminOrdersMenus = context.Menus
+                    .Where(m => m.Subsystem == "Admin" && m.Url != null && m.Url.Contains("/Admin/Orders"))
+                    .ToList();
+                bool orderMenuChanged = false;
+                foreach (var om in adminOrdersMenus)
+                {
+                    if (!string.IsNullOrEmpty(om.Title) && (om.Title.Contains("Quản lý") || om.Title.Contains("Đơn thuê")))
+                    {
+                        if (om.Title != "Giám sát đơn thuê")
+                        {
+                            om.Title = "Giám sát đơn thuê";
+                            orderMenuChanged = true;
+                        }
+                    }
+                }
+                if (orderMenuChanged) context.SaveChanges();
+            }
+            catch (Exception orderMenuEx)
+            {
+                logger.LogWarning(orderMenuEx, "Could not normalize Admin Orders menu title: {Message}", orderMenuEx.Message);
             }
         }
         catch (Exception amenEx)

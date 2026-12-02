@@ -16,12 +16,20 @@ namespace CarRental.Areas.Admin.Controllers
 
         public IActionResult Index()
         {
+            if (!Function.IsLogin(HttpContext.Session) || !Function.IsAdmin(HttpContext.Session))
+            {
+                return RedirectToAction("Index", "Login", new { area = "Admin" });
+            }
             return View();
         }
 
         [HttpPost]
         public IActionResult Index(Customer acc) 
         {
+            if (!Function.IsLogin(HttpContext.Session) || !Function.IsAdmin(HttpContext.Session))
+            {
+                return RedirectToAction("Index", "Login", new { area = "Admin" });
+            }
             if (acc == null) {
                 return NotFound();
             }

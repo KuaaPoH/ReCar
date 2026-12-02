@@ -25,11 +25,10 @@
 <div class="search-box-float">
     <div class="recar-search-card">
         <form method="get" asp-controller="Product" asp-action="Index" id="quickSearchForm">
-            <!-- Tabs Tự lái / Có tài xế -->
-            <div class="d-flex gap-2 mb-3">
-                <button type="button" class="search-mode-tab active" id="btnSelfDrive">Tự lái</button>
-                <button type="button" class="search-mode-tab" id="btnWithDriver">Có tài xế</button>
-                <input type="hidden" name="driveMode" id="driveModeInput" value="Tự lái" />
+            <!-- Định vị 100% Thuê xe tự lái -->
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="search-mode-tab active"><i class="bi bi-car-front me-1"></i> Thuê xe tự lái</span>
+                
             </div>
 
             <!-- Form inputs grid: Tỉ lệ cân đối, rộng rãi cho cả ngày và giờ -->
@@ -438,19 +437,6 @@
 @section scripts {
     <script>
         $(document).ready(function () {
-            // Chuyển đổi tab Tự lái / Có tài xế
-            $('#btnSelfDrive').on('click', function () {
-                $('.search-mode-tab').removeClass('active');
-                $(this).addClass('active');
-                $('#driveModeInput').val('Tự lái');
-            });
-
-            $('#btnWithDriver').on('click', function () {
-                $('.search-mode-tab').removeClass('active');
-                $(this).addClass('active');
-                $('#driveModeInput').val('Có tài xế');
-            });
-
             // Phân trang phần Xe nổi bật và ưu đãi (4 xe / trang)
             var $featuredPagination = $('#featuredPagination');
             if ($featuredPagination.length) {

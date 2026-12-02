@@ -35,14 +35,16 @@ namespace CarRental.Controllers
         private readonly IHubContext<ReCarHub> _hubContext;
         private readonly INotificationService _notificationService;
         private readonly IZaloPayService _zaloPayService;
+        private readonly IEmailService _emailService;
 
-        public CartController(DbRenalCarContext context, IConfiguration config, IHubContext<ReCarHub> hubContext, INotificationService notificationService, IZaloPayService zaloPayService)
+        public CartController(DbRenalCarContext context, IConfiguration config, IHubContext<ReCarHub> hubContext, INotificationService notificationService, IZaloPayService zaloPayService, IEmailService emailService)
         {
             _context = context;
             _config = config;
             _hubContext = hubContext;
             _notificationService = notificationService;
             _zaloPayService = zaloPayService;
+            _emailService = emailService;
         }
 
  string CART_KEY = "MYCART";
@@ -115,13 +117,11 @@ namespace CarRental.Controllers
 
 
 
- bool withDriver = (driveMode == "Có tài xế" || driveMode == "Kèm tài xế");
-
- var carPolicy = CarPolicy.Parse(product);
-            decimal driverFeeTotal = withDriver ? (carPolicy.DriverFee * rentalDays) : 0m;
+            var carPolicy = CarPolicy.Parse(product);
+            decimal driverFeeTotal = 0m;
             bool withDelivery = carPolicy.DeliverySupported && (deliveryMode == "Giao xe tận nơi");
             decimal deliveryFeeTotal = withDelivery ? carPolicy.DeliveryFee : 0m;
-            string normalizedDriveMode = withDriver ? "Có tài xế" : "Tự lái";
+            string normalizedDriveMode = "Tự lái";
             string normalizedDeliveryMode = withDelivery ? "Giao xe tận nơi" : "Nhận tại địa chỉ xe";
 
 
@@ -685,8 +685,7 @@ namespace CarRental.Controllers
             }
 
             var driveModeSummary = string.Join("; ", cart.Select(c =>
-                $"Hình thức: {c.DriveMode}" +
-                (c.DriverFee > 0 ? $" (Phụ phí tài xế: {c.DriverFee:N0}đ)" : "") +
+                $"Hình thức: Tự lái" +
                 $" | Nhận xe: {c.DeliveryMode}" +
                 (c.DeliveryMode == "Giao xe tận nơi" ? (c.DeliveryFee > 0 ? $" (Phí giao xe: {c.DeliveryFee:N0}đ)" : " (Miễn phí)") : "")));
             string paymentChannel = isWallet ? "Ví ReCar" : (isZaloPay ? "ZaloPay" : "COD");
@@ -842,7 +841,7 @@ namespace CarRental.Controllers
                         bool isZaloPayOrder = model.paymentmethod == "zalopay_deposit" || model.paymentmethod == "zalopay_full";
                         if (isZaloPayOrder)
                         {
-                            var zpUser = Function.GetUserName(HttpContext.Session);
+                            var zpUser = $"recar_user_{order.CustomerId}";
                             var zpDesc = isFullPayment
                                 ? $"ReCar - Thanh toan tron goi 100% don #{order.OrderId}"
                                 : $"ReCar - Dat coc {currentDepositPct}% don #{order.OrderId}";
@@ -1376,6 +1375,42 @@ namespace CarRental.Controllers
 
  await _hubContext.Clients.Group($"User_{ownerId}").SendAsync("ReceiveNewOrderNotification", notificationPayload);
 
+ }
+
+ // 3. Gửi Email thông báo đơn mới về hộp thư của Chủ xe
+ if (ownerIds.Any())
+ {
+     try
+     {
+         var owners = await _context.Customers
+             .Where(c => ownerIds.Contains(c.CustomerId) && !string.IsNullOrEmpty(c.Email))
+             .ToListAsync();
+
+         string licensePlate = firstDetail?.Car?.LicensePlate ?? string.Empty;
+         string customerPhone = order.Customer?.PhoneNumber ?? string.Empty;
+         decimal totalAmount = (order.Deposit ?? 0) + (order.Payment ?? 0);
+
+         foreach (var owner in owners)
+         {
+             string ownerName = !string.IsNullOrWhiteSpace(owner.FullName) ? owner.FullName : (owner.Name ?? "Đối tác Chủ xe");
+             await _emailService.SendNewOrderOwnerNotificationAsync(
+                 owner.Email!,
+                 ownerName,
+                 order.OrderId,
+                 carName,
+                 licensePlate,
+                 customerName,
+                 customerPhone,
+                 firstDetail?.PickupDate,
+                 firstDetail?.ReturnDate,
+                 totalAmount,
+                 deposit);
+         }
+     }
+     catch (Exception mailEx)
+     {
+         Console.WriteLine($"Owner Order Email Error: {mailEx.Message}");
+     }
  }
 
  }

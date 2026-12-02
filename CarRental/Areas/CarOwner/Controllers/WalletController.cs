@@ -38,11 +38,17 @@ namespace CarRental.Areas.CarOwner.Controllers
             {
                 foreach (var d in order.OrderDetails)
                 {
-                    var pDate = d.PickupDate ?? (order.OrderDate.HasValue ? order.OrderDate.Value.ToDateTime(TimeOnly.MinValue) : DateTime.Today);
-                    var rDate = d.ReturnDate ?? (order.ReturnDate.HasValue ? order.ReturnDate.Value.ToDateTime(TimeOnly.MinValue) : pDate.AddDays(1));
-                    int days = Math.Max(1, (int)Math.Ceiling((rDate.Date - pDate.Date).TotalDays));
-                    decimal unitPrice = d.Price ?? d.Car?.Price ?? 0m;
-                    total += unitPrice * days;
+                    if (d.Price.HasValue && d.Price.Value > 0)
+                    {
+                        total += d.Price.Value;
+                    }
+                    else
+                    {
+                        var pDate = d.PickupDate ?? (order.OrderDate.HasValue ? order.OrderDate.Value.ToDateTime(TimeOnly.MinValue) : DateTime.Today);
+                        var rDate = d.ReturnDate ?? (order.ReturnDate.HasValue ? order.ReturnDate.Value.ToDateTime(TimeOnly.MinValue) : pDate.AddDays(1));
+                        int days = Math.Max(1, (int)Math.Ceiling((rDate.Date - pDate.Date).TotalDays));
+                        total += (d.Car?.Price ?? 0m) * days;
+                    }
                 }
             }
             if (total <= 0 && (order.Deposit ?? 0m) > 0)
@@ -56,13 +62,13 @@ namespace CarRental.Areas.CarOwner.Controllers
         {
             if (!Function.IsCarOwnerLogin(HttpContext.Session))
             {
-                return RedirectToAction("Index", "Login", new { area = "Admin" });
+                return RedirectToAction("Index", "Login", new { area = "" });
             }
 
             var owner = GetCurrentOwner();
             if (owner == null)
             {
-                return RedirectToAction("Index", "Login", new { area = "Admin" });
+                return RedirectToAction("Index", "Login", new { area = "" });
             }
 
             DateTime startDate = DateTime.TryParse(start, out var sDate) ? sDate.Date : new DateTime(DateTime.Today.Year, 1, 1);

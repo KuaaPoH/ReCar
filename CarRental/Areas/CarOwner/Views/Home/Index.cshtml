@@ -6,6 +6,7 @@
 
     var recentCars = ViewBag.RecentCars as List<Car> ?? new List<Car>();
     var recentOrders = ViewBag.RecentOrders as List<OrderDetail> ?? new List<OrderDetail>();
+    var activeTrips = ViewBag.ActiveTrips as List<CarRentalOrder> ?? new List<CarRentalOrder>();
     decimal totalRevenue = ViewBag.TotalRevenue ?? 0;
     decimal netRevenue = ViewBag.NetRevenue ?? 0;
     decimal heldDeposits = ViewBag.HeldDeposits ?? 0;
@@ -21,6 +22,8 @@
     int otherCars = ViewBag.OtherCars ?? 0;
 
     int totalOrders = ViewBag.TotalOrders ?? 0;
+    int inProgressTrips = ViewBag.InProgressTrips ?? 0;
+    int waitingHandoverOrders = ViewBag.WaitingHandoverOrders ?? 0;
     int completedOrders = ViewBag.CompletedOrders ?? 0;
     int processingOrders = ViewBag.ProcessingOrders ?? 0;
     int completionRate = (completedOrders + processingOrders) > 0 ? (int)Math.Round((double)completedOrders / (completedOrders + processingOrders) * 100) : 0;
@@ -122,28 +125,34 @@
         </div>
     </div>
 
-    <!-- KPI 3: Chuyến hoàn thành -->
+    <!-- KPI 3: Cuốc xe đang thực hiện -->
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card-surface p-4 h-100 d-flex flex-column justify-content-between">
+        <div class="card-surface p-4 h-100 d-flex flex-column justify-content-between" style="@(inProgressTrips > 0 ? "border-left: 4px solid #10b981;" : "")">
             <div>
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <span class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background: #e0f2fe; color: #0284c7;">
-                        <i data-lucide="clipboard-check" style="width: 20px; height: 20px; stroke-width: 1.8;"></i>
+                    <span class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background: #ecfdf5; color: #059669;">
+                        <i data-lucide="navigation" style="width: 20px; height: 20px; stroke-width: 1.8;"></i>
                     </span>
+                    @if (inProgressTrips > 0)
+                    {
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 fw-semibold d-inline-flex align-items-center gap-1" style="font-size: 11px;">
+                            <span class="rounded-circle bg-success d-inline-block" style="width: 6px; height: 6px;"></span> Đang chạy
+                        </span>
+                    }
                 </div>
-                <div class="text-muted small" style="font-size: 13.5px; margin-bottom: 2px;">Chuyến hoàn thành</div>
+                <div class="text-muted small" style="font-size: 13.5px; margin-bottom: 2px;">Cuốc xe đang thực hiện</div>
                 <div class="fw-bold text-dark mb-1" style="font-size: 28px; letter-spacing: -0.5px; line-height: 1.2;">
-                    @completedOrders
+                    @inProgressTrips <span class="fs-6 fw-medium text-muted">cuốc</span>
                 </div>
             </div>
             <div class="border-top pt-2.5 mt-3 text-muted" style="font-size: 12.5px; border-color: #f1f5f9 !important;">
                 <div class="d-flex justify-content-between py-1">
-                    <span>Đơn đang xử lý</span>
-                    <span class="fw-semibold text-dark">@processingOrders</span>
+                    <a href="/CarOwner/Orders?filterStatusId=3" class="text-decoration-none text-muted">Chờ bàn giao xe</a>
+                    <span class="fw-semibold @(waitingHandoverOrders > 0 ? "text-warning" : "text-dark")">@waitingHandoverOrders</span>
                 </div>
                 <div class="d-flex justify-content-between py-1">
-                    <span>Tỷ lệ hoàn tất</span>
-                    <span class="fw-semibold text-dark">@completionRate%</span>
+                    <span>Đã hoàn thành</span>
+                    <span class="fw-semibold text-dark">@completedOrders (@completionRate%)</span>
                 </div>
             </div>
         </div>
@@ -175,6 +184,127 @@
             </div>
         </div>
     </div>
+</div>
+
+<!-- Khối theo dõi Cuốc xe đang thực hiện & Chờ bàn giao -->
+<div class="card-surface overflow-hidden mb-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-4 border-bottom">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h2 class="h5 fw-bold text-dark mb-0" style="font-size: 1.05rem;">Cuốc xe đang thực hiện &amp; Chờ bàn giao</h2>
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-semibold" style="font-size: 0.72rem;">
+                    @inProgressTrips đang chạy
+                </span>
+                @if (waitingHandoverOrders > 0)
+                {
+                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1 fw-semibold" style="font-size: 0.72rem;">
+                        @waitingHandoverOrders chờ bàn giao
+                    </span>
+                }
+            </div>
+            <p class="text-muted small mb-0 mt-1" style="font-size: 0.78rem;">Theo dõi trực tiếp các xe đang lăn bánh và đơn đã cọc cần bàn giao cho khách.</p>
+        </div>
+        <a href="/CarOwner/Orders?filterStatusId=4" class="btn btn-light btn-sm rounded-pill px-3 py-1.5 border fw-semibold text-secondary" style="font-size: 0.8125rem;">
+            Quản lý cuốc xe <i data-lucide="arrow-right" style="width: 14px; height: 14px; vertical-align: -2px; display: inline-block;"></i>
+        </a>
+    </div>
+
+    @if (activeTrips.Any())
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0" style="font-size: 0.875rem;">
+                <thead class="bg-light text-muted text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">
+                    <tr>
+                        <th class="ps-4 py-3">Trạng thái cuốc</th>
+                        <th class="py-3">Phương tiện</th>
+                        <th class="py-3">Khách thuê</th>
+                        <th class="py-3">Lịch nhận – trả</th>
+                        <th class="py-3">Giao nhận</th>
+                        <th class="pe-4 py-3 text-end">Thao tác nhanh</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var trip in activeTrips)
+                    {
+                        var tripDetail = trip.OrderDetails.FirstOrDefault();
+                        var tripCar = tripDetail?.Car;
+                        bool isRunning = trip.StatusId == 4;
+                        var tripDelivery = Function.ParseOrderDeliveryInfo(trip.Notes);
+                        DateTime pDate = tripDetail?.PickupDate ?? (trip.OrderDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Now);
+                        DateTime rDate = tripDetail?.ReturnDate ?? (trip.ReturnDate?.ToDateTime(TimeOnly.MinValue) ?? pDate.AddDays(1));
+                        string renterName = trip.Customer?.FullName ?? trip.Customer?.Name ?? "Khách thuê ReCar";
+                        string renterPhone = trip.Customer?.PhoneNumber ?? "";
+
+                        <tr>
+                            <td class="ps-4 py-3">
+                                @if (isRunning)
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1.5">
+                                        <span class="rounded-circle bg-success d-inline-block" style="width: 7px; height: 7px;"></span> Đang thực hiện
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1 fw-semibold">
+                                        <i class="bi bi-clock-history me-1"></i>Chờ bàn giao
+                                    </span>
+                                }
+                                <div class="font-monospace text-muted mt-1" style="font-size: 0.72rem;">#RC-@trip.OrderId</div>
+                            </td>
+                            <td class="py-3">
+                                <div class="d-flex align-items-center gap-2.5">
+                                    <img src="@(string.IsNullOrEmpty(tripCar?.Image) ? "/images/cars/car-sedan.jpg" : tripCar.Image)" alt="@tripCar?.CarName" class="rounded-3 border object-fit-cover flex-shrink-0" style="width: 56px; height: 38px;" onerror="this.onerror=null;this.src='/images/cars/car-sedan.jpg';" />
+                                    <div>
+                                        <div class="fw-bold text-dark">@(tripCar?.CarName ?? "Xe cho thuê")</div>
+                                        <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.7rem;">@(tripCar?.LicensePlate ?? "Chưa cập nhật")</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3">
+                                <div class="fw-semibold text-dark">@renterName</div>
+                                @if (!string.IsNullOrEmpty(renterPhone))
+                                {
+                                    <a href="tel:@renterPhone" class="text-decoration-none small" style="color: #0284c7; font-size: 0.75rem;">
+                                        <i class="bi bi-telephone me-1"></i>@renterPhone
+                                    </a>
+                                }
+                            </td>
+                            <td class="py-3 text-muted small" style="font-size: 0.78rem;">
+                                <div>Nhận: <strong class="text-dark">@pDate.ToString("dd/MM/yyyy")</strong></div>
+                                <div>Trả: <strong class="text-dark">@rDate.ToString("dd/MM/yyyy")</strong></div>
+                            </td>
+                            <td class="py-3">
+                                @if (tripDelivery.DeliveryMode == "Giao xe tận nơi")
+                                {
+                                    <span class="badge rounded-pill" style="background: #e0f2fe; color: #0369a1; font-size: 0.72rem;">
+                                        <i class="bi bi-truck me-1"></i>Giao tận nơi
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-light text-secondary border" style="font-size: 0.72rem;">
+                                        <i class="bi bi-shop me-1"></i>Tại địa chỉ xe
+                                    </span>
+                                }
+                            </td>
+                            <td class="pe-4 py-3 text-end">
+                                <a href="/CarOwner/Orders/Details/@trip.OrderId?open=@(isRunning ? "checkout" : "checkin")" class="btn btn-sm @(isRunning ? "btn-success" : "btn-primary") rounded-pill px-3 fw-semibold" style="font-size: 0.75rem;">
+                                    @(isRunning ? "Nhận lại xe (Check-out)" : "Bàn giao xe (Check-in)")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="p-4 text-center text-muted small">
+            <i class="bi bi-car-front fs-4 d-block mb-1 text-secondary opacity-50"></i>
+            Hiện tại chưa có cuốc xe nào đang thực hiện hoặc chờ bàn giao.
+        </div>
+    }
 </div>
 
 <!-- Biểu đồ & Host Insights Khớp 100% Ảnh 3 Template -->
@@ -282,9 +412,12 @@
                         string phone = o?.Customer?.PhoneNumber ?? "";
                         DateTime start = od.PickupDate ?? DateTime.Now;
                         DateTime end = od.ReturnDate ?? DateTime.Now.AddDays(1);
-                        decimal subTotal = (od.Price ?? 0) * (od.Quantity ?? 1);
-                        decimal deposit = subTotal * 0.3m;
+                        decimal subTotal = ((o?.Deposit ?? 0) + (o?.Payment ?? 0)) > 0
+                            ? ((o?.Deposit ?? 0) + (o?.Payment ?? 0))
+                            : (od.Price ?? 0);
+                        decimal deposit = o?.Deposit ?? Math.Round(subTotal * 0.3m, 0);
                         int statusVal = o?.StatusId ?? 1;
+                        bool isPendingZp = statusVal == 1 && Function.ParseZaloPayPending(o?.Notes).IsPendingPayment;
 
                         <tr>
                             <td class="ps-4 py-3 font-monospace fw-bold text-primary">#@od.OrderId</td>
@@ -312,17 +445,25 @@
                                 {
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">Hoàn thành</span>
                                 }
-                                else if (statusVal == 3 || statusVal == 4)
+                                else if (statusVal == 4)
                                 {
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">Đang thuê</span>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">Đang thực hiện</span>
+                                }
+                                else if (statusVal == 3)
+                                {
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1">Chờ bàn giao</span>
                                 }
                                 else if (statusVal == 2)
                                 {
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">Đã hủy</span>
                                 }
+                                else if (isPendingZp)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">Chưa thanh toán</span>
+                                }
                                 else
                                 {
-                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1">Chờ duyệt</span>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1">Chờ xác nhận</span>
                                 }
                             </td>
                             <td class="pe-4 py-3 text-end">

@@ -56,11 +56,6 @@ namespace CarRental.Controllers
             bool isCarOwner = customer.RoleId == 3;
             ViewBag.ExistingCarOwnerAccount = isCarOwner ? customer : null;
 
-            var existingCarOwnerReg = _context.CarOwnerRegistrations
-                .OrderByDescending(r => r.CreatedAt)
-                .FirstOrDefault(r => r.CustomerId == customerId || r.Email == customer.Email);
-            ViewBag.ExistingCarOwnerReg = existingCarOwnerReg;
-
             ViewBag.WalletTransactions = _context.WalletTransactions
                 .Where(t => t.CustomerId == customerId)
                 .OrderByDescending(t => t.CreatedAt)
@@ -792,46 +787,14 @@ namespace CarRental.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> RegisterCarOwner()
+        public IActionResult RegisterCarOwner()
         {
             if (!Function.IsLogin(HttpContext.Session))
             {
                 return RedirectToAction("Index", "Login", new { area = "" });
             }
 
-            var customerId = Function.GetAccountId(HttpContext.Session);
-            var customer = await _context.Customers.FirstOrDefaultAsync(c => c.CustomerId == customerId);
-
-            if (customer == null)
-            {
-                Function.SetMessage(HttpContext.Session, "Không tìm thấy thông tin khách hàng.");
-                return RedirectToAction("Index");
-            }
-
-            // Kiểm tra giấy phép lái xe
-            if (string.IsNullOrEmpty(customer.LicenseNumber))
-            {
-                Function.SetMessage(HttpContext.Session, "Bạn cần cập nhật Giấy phép lái xe trước khi đăng ký làm chủ xe. Vui lòng vào tab 'Giấy phép lái xe' để cập nhật.");
-                return RedirectToAction("Index");
-            }
-
-                        if (customer.RoleId == 3)
-            {
-                Function.SetMessage(HttpContext.Session, "Bạn đã là chủ xe rồi!");
-                return RedirectToAction("Index", "Home", new { area = "CarOwner" });
-            }
-
-            // Nâng cấp trực tiếp quyền tài khoản Customer thành Chủ xe (RoleId = 3)
-            customer.RoleId = 3;
-            customer.IsActive = true;
-            customer.LastLogin = Function.NowVn.ToString("yyyy-MM-dd HH:mm:ss");
-            await _context.SaveChangesAsync();
-
-            // Cập nhật Session
-            Function.SetCarOwnerSession(HttpContext.Session, customer.CustomerId, customer.Username ?? customer.Name ?? "Chủ xe", customer.Email ?? string.Empty, customer.FullName ?? customer.Name ?? "Chủ xe");
-            Function.SetMessage(HttpContext.Session, "Nâng cấp quyền Chủ xe thành công! Chào mừng bạn đến với trang quản lý xe.");
-
-            return RedirectToAction("Index", "Home", new { area = "CarOwner" });
+            return RedirectToAction("Index", "Register", new { area = "CarOwner" });
         }
 
         [HttpGet]

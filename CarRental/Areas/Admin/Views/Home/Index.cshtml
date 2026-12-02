@@ -190,12 +190,17 @@
                                 {
                                     var detail = order.OrderDetails != null && order.OrderDetails.Count > 0 ? order.OrderDetails[0] : null;
                                     var car = detail?.Car;
-                                    var statusName = order.Status?.StatusDescription ?? "Chờ xử lý";
-                                    var badgeClass = "badge-neutral";
-                                    if (order.StatusId == 1) { badgeClass = "badge-pending"; }
-                                    else if (order.StatusId == 2) { badgeClass = "badge-rented"; }
-                                    else if (order.StatusId == 3) { badgeClass = "badge-ready"; }
-                                    else if (order.StatusId == 4) { badgeClass = "badge-danger"; }
+                                    var isUnpaidZp = order.StatusId == 1 && CarRental.Utilities.Function.ParseZaloPayPending(order.Notes).IsPendingPayment;
+                                    var statusName = isUnpaidZp ? "Chưa thanh toán" : (order.Status?.StatusDescription ?? "Chờ xử lý");
+                                    var badgeClass = isUnpaidZp ? "badge-danger" : order.StatusId switch
+                                    {
+                                        1 => "badge-pending",
+                                        2 => "badge-danger",
+                                        3 => "badge-pending",
+                                        4 => "badge-rented",
+                                        5 => "badge-ready",
+                                        _ => "badge-neutral"
+                                    };
 
                                     <tr>
                                         <td>
@@ -221,7 +226,7 @@
                                             <span class="status-badge @badgeClass">@statusName</span>
                                         </td>
                                         <td class="text-end">
-                                            <a asp-area="Admin" asp-controller="Orders" asp-action="Edit" asp-route-id="@order.OrderId" class="btn btn-light btn-sm rounded-circle p-1" title="Xem chi tiết đơn">
+                                            <a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderId" class="btn btn-light btn-sm rounded-circle p-1" title="Xem chi tiết giao dịch">
                                                 <i class="bi bi-chevron-right text-muted"></i>
                                             </a>
                                         </td>

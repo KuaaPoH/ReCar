@@ -64,6 +64,9 @@ namespace CarRental.Areas.CarOwner.Controllers
             // Đăng nhập thành công - lưu độc lập và đồng bộ vào CarOwner Session với CustomerId
             Function.SetMessage(HttpContext.Session, string.Empty);
             Function.SetCarOwnerSession(HttpContext.Session, check.CustomerId, check.Username ?? check.Name ?? "Chủ xe", check.Email ?? string.Empty, check.FullName ?? check.Name ?? "Chủ xe");
+            Function.SetAvatar(HttpContext.Session, check.Avartar ?? string.Empty);
+            Function.SetPhone(HttpContext.Session, check.PhoneNumber ?? string.Empty);
+            Function.SetAddress(HttpContext.Session, check.Address ?? string.Empty);
 
             // Cập nhật thời điểm trực tuyến mới nhất
             check.LastLogin = Function.NowVn.ToString("yyyy-MM-dd HH:mm:ss");

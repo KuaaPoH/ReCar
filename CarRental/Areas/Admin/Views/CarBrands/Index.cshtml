@@ -312,7 +312,6 @@
                                     <div class="rc-price-sale" id="detailSalePrice">Không áp dụng ưu đãi</div>
                                 </div>
                                 <div class="rc-info-list">
-                                    <div class="rc-info"><span class="rc-ico rc-ico-gray"><i class="bi bi-person-vcard"></i></span><div class="rc-info-txt"><small>Phụ phí tài xế</small><strong id="detailDriverFee">--</strong></div></div>
                                     <div class="rc-info"><span class="rc-ico rc-ico-cyan"><i class="bi bi-geo-alt"></i></span><div class="rc-info-txt"><small>Giao xe tận nơi</small><strong id="detailDelivery">--</strong></div></div>
                                     <div class="rc-info"><span class="rc-ico rc-ico-orange"><i class="bi bi-signpost-split"></i></span><div class="rc-info-txt"><small>Giới hạn quãng đường</small><strong id="detailMileage">--</strong></div></div>
                                 </div>
@@ -670,12 +669,6 @@
                 $('#detailSalePrice').text(saleStr).removeClass('d-none');
             } else {
                 $('#detailSalePrice').text('Không áp dụng ưu đãi');
-            }
-
-            if (car.driverFee && car.driverFee > 0) {
-                $('#detailDriverFee').text('+' + new Intl.NumberFormat('vi-VN').format(car.driverFee) + ' đ/ngày');
-            } else {
-                $('#detailDriverFee').text('Không cung cấp');
             }
 
             if (car.deliverySupported) {

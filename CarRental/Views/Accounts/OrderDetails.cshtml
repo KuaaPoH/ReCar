@@ -9,7 +9,6 @@
     string statusLower = !string.IsNullOrEmpty(statusDescription) ? statusDescription.ToLower() : "";
     bool isCancelled = statusId == 2 || (!string.IsNullOrEmpty(statusDescription) && (statusLower.Contains("hủy") || statusLower.Contains("huy") || statusDescription.Contains("Huỷ")));
     string orderNotes = ViewBag.Notes != null ? ViewBag.Notes.ToString() : "";
-    bool isWithDriver = orderNotes.Contains("Có tài xế");
 
     var handover = ViewBag.HandoverInspection as VehicleInspection;
     var returnInsp = ViewBag.ReturnInspection as VehicleInspection;
@@ -29,58 +28,92 @@
 }
 
 
-<!-- Breadcrumb Area -->
-<div class="recar-section bg-light py-4 border-bottom">
+<!-- Breadcrumb & Modern Trip Header -->
+<div class="bg-white border-bottom py-4">
     <div class="container">
         <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-2" style="font-size: 14px;">
+            <ol class="breadcrumb mb-2" style="font-size: 13.5px;">
                 <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-muted">Trang chủ</a></li>
                 <li class="breadcrumb-item"><a href="/Accounts/Index?tab=orders" class="text-decoration-none text-muted">Đơn hàng của tôi</a></li>
-                <li class="breadcrumb-item active text-primary fw-bold" aria-current="page">Đơn thuê xe #@ViewBag.OrderId</li>
+                <li class="breadcrumb-item active text-primary fw-semibold" aria-current="page">Đơn thuê xe #@ViewBag.OrderId</li>
             </ol>
         </nav>
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
             <div>
-                <h2 class="fw-bold mb-1" style="color: var(--recar-dark);">Đơn thuê xe #@ViewBag.OrderId</h2>
-                <p class="text-muted mb-0">Theo dõi thông tin phương tiện, lịch trình nhận - trả xe, biên bản ODO và hợp đồng điện tử</p>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h2 class="fw-bold mb-0" style="color: var(--recar-navy); font-size: 1.65rem;">Đơn thuê xe #@ViewBag.OrderId</h2>
+                    @if (isCancelled)
+                    {
+                        <span class="order-status-pill status-badge-cancelled">
+                            <i class="bi bi-x-circle-fill"></i> Đã hủy
+                        </span>
+                    }
+                    else if (statusId == 3)
+                    {
+                        <span class="order-status-pill" style="background: #fef3c7; color: #92400e;">
+                            <i class="bi bi-clock-history"></i> @(isOrderFullPaid ? "Đã thanh toán 100% · Chờ nhận xe" : "Đã đặt cọc · Chờ nhận xe")
+                        </span>
+                    }
+                    else if (statusId == 4)
+                    {
+                        <span class="order-status-pill status-badge-delivery">
+                            <i class="bi bi-key-fill"></i> Đang cho thuê
+                        </span>
+                    }
+                    else if (statusId == 5)
+                    {
+                        <span class="order-status-pill status-badge-paid">
+                            <i class="bi bi-check-circle-fill"></i> Hoàn tất
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="order-status-pill status-badge-pending">
+                            <i class="bi bi-hourglass-split"></i> @(string.IsNullOrEmpty(statusDescription) ? "Đang xử lý" : statusDescription)
+                        </span>
+                    }
+                </div>
+                <p class="text-muted small mb-0 mt-1">Theo dõi phương tiện, lịch trình nhận – trả xe, biên bản ODO và hợp đồng điện tử.</p>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                @if (isCancelled)
-                {
-                    <span class="order-status-pill status-badge-cancelled">
-                        <i class="bi bi-x-circle-fill"></i> Đã hủy
-                    </span>
-                }
-                else if (statusId == 3)
-                {
-                    <span class="order-status-pill" style="background: #fef3c7; color: #92400e;">
-                        <i class="bi bi-clock-history"></i> @(isOrderFullPaid ? "Đã thanh toán 100% · Chờ nhận xe" : $"Đã cọc {depositRate:0.#}% · Chờ nhận xe")
-                    </span>
-                }
-                else if (statusId == 4)
-                {
-                    <span class="order-status-pill status-badge-delivery">
-                        <i class="bi bi-key-fill"></i> Đang cho thuê
-                    </span>
-                }
-                else if (statusId == 5)
-                {
-                    <span class="order-status-pill status-badge-paid">
-                        <i class="bi bi-check-circle-fill"></i> Chuyến đi hoàn tất
-                    </span>
-                }
-                else
-                {
-                    <span class="order-status-pill status-badge-pending">
-                        <i class="bi bi-hourglass-split"></i> @(string.IsNullOrEmpty(statusDescription) ? "Đang xử lý" : statusDescription)
-                    </span>
-                }
-            </div>
+            <a href="/Accounts/Index?tab=orders" class="btn btn-light border rounded-pill px-3 py-2 small fw-semibold text-secondary text-nowrap">
+                <i class="bi bi-arrow-left me-1"></i> Danh sách đơn
+            </a>
         </div>
+
+        @if (!isCancelled)
+        {
+            int stepLevel = statusId switch { 1 => 1, 3 => 2, 4 => 3, 5 => 4, _ => 1 };
+            <div class="row g-2 mt-3 pt-3 border-top">
+                <div class="col-6 col-md-3">
+                    <div class="d-flex align-items-center gap-2 p-2 rounded-3 @(stepLevel >= 1 ? "bg-primary-subtle text-primary" : "bg-light text-muted")">
+                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 @(stepLevel >= 1 ? "bg-primary text-white" : "bg-secondary-subtle text-secondary")" style="width: 24px; height: 24px; font-size: 12px;">1</span>
+                        <span class="small fw-semibold text-truncate">Tạo đơn thuê</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="d-flex align-items-center gap-2 p-2 rounded-3 @(stepLevel >= 2 ? "bg-primary-subtle text-primary" : "bg-light text-muted")">
+                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 @(stepLevel >= 2 ? "bg-primary text-white" : "bg-secondary-subtle text-secondary")" style="width: 24px; height: 24px; font-size: 12px;">2</span>
+                        <span class="small fw-semibold text-truncate">Xác nhận giữ xe</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="d-flex align-items-center gap-2 p-2 rounded-3 @(stepLevel >= 3 ? "bg-primary-subtle text-primary" : "bg-light text-muted")">
+                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 @(stepLevel >= 3 ? "bg-primary text-white" : "bg-secondary-subtle text-secondary")" style="width: 24px; height: 24px; font-size: 12px;">3</span>
+                        <span class="small fw-semibold text-truncate">Đang thực hiện</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="d-flex align-items-center gap-2 p-2 rounded-3 @(stepLevel >= 4 ? "bg-success-subtle text-success" : "bg-light text-muted")">
+                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0 @(stepLevel >= 4 ? "bg-success text-white" : "bg-secondary-subtle text-secondary")" style="width: 24px; height: 24px; font-size: 12px;">4</span>
+                        <span class="small fw-semibold text-truncate">Hoàn tất chuyến</span>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 </div>
 
-<div class="recar-section py-5">
+<div class="recar-section py-4 py-md-5" style="background-color: #f8fafc;">
     <div class="container">
         <div class="row g-4">
             <!-- Cột trái: Danh sách xe trong đơn & Biên bản bàn giao ODO -->
@@ -101,14 +134,7 @@
                                 <div class="flex-grow-1">
                                     <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
                                         <h6 class="fw-bold text-dark mb-0">@item.CarName</h6>
-                                        @if (isWithDriver)
-                                        {
-                                            <span class="badge bg-warning text-dark"><i class="bi bi-person-badge"></i> Có tài xế</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-primary text-white"><i class="bi bi-car-front"></i> Tự lái</span>
-                                        }
+                                        <span class="badge bg-primary text-white"><i class="bi bi-car-front"></i> Tự lái</span>
                                         @if (carObj != null && !string.IsNullOrEmpty(carObj.LicensePlate))
                                         {
                                             <span class="badge bg-dark-subtle text-dark font-monospace"><i class="bi bi-credit-card-2-front me-1"></i>@carObj.LicensePlate</span>
@@ -421,32 +447,30 @@
                     int ownerAccId = ownerObj?.AccountId ?? (carObj?.OwnerId ?? 6);
                     string carTitle = carObj?.CarName ?? "Phương tiện thuê";
                 }
-                <div class="card border-0 shadow-sm rounded-4 p-4 text-white" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);">
+                <div class="card border shadow-sm rounded-4 p-4 bg-white">
                     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                         <div class="d-flex align-items-center gap-3">
-                            <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" style="width: 52px; height: 52px; font-size: 24px;">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 text-white shadow-sm" style="width: 50px; height: 50px; background: linear-gradient(135deg, #0f172a, #0284c7); font-size: 20px;">
                                 <i class="bi bi-person-badge-fill"></i>
                             </div>
                             <div>
-                                <div class="d-flex align-items-center gap-2 mb-1">
-                                    <h6 class="fw-bold mb-0 text-white fs-6">Chủ xe: @ownerDisplayName</h6>
-                                    <span class="badge bg-white text-primary fw-bold" style="font-size: 10px;">Đối tác ReCar</span>
+                                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                    <h6 class="fw-bold mb-0 text-dark fs-6">Chủ xe: @ownerDisplayName</h6>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill" style="font-size: 11px;">Đối tác ReCar</span>
                                 </div>
-                                <p class="small mb-0 text-white-50">Trao đổi trực tiếp với chủ xe về điểm đón, nhận/trả xe hoặc các thỏa thuận phát sinh.</p>
+                                <p class="small mb-0 text-muted">Liên hệ trực tiếp với chủ xe về điểm giao nhận hoặc các thỏa thuận phát sinh.</p>
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <button type="button" class="btn btn-light rounded-pill px-3.5 py-2 fw-bold text-primary shadow-sm d-inline-flex align-items-center gap-2" 
+                            <button type="button" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold shadow-sm d-inline-flex align-items-center gap-2 text-nowrap" 
                                     onclick="openChatBox('@ownerDisplayName', 'Chào bạn! Tôi là khách thuê xe @carTitle ở đơn hàng #@ViewBag.OrderId.', @(carObj?.CarId ?? 0), @ownerAccId, '@carTitle')">
                                 <i class="bi bi-chat-dots-fill"></i>
                                 <span>Chat với chủ xe</span>
                             </button>
-                            <a href="tel:@ownerPhone" class="btn btn-outline-light rounded-pill px-3 py-2 fw-semibold small text-nowrap d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-telephone-fill"></i> Gọi @ownerPhone
+                            <a href="tel:@ownerPhone" class="btn btn-outline-secondary rounded-pill px-3 py-2 fw-semibold small text-nowrap d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-telephone-fill text-primary"></i> @ownerPhone
                             </a>
-                            <a href="tel:19006868" class="btn btn-link text-white-50 text-decoration-none small text-nowrap" title="Tổng đài khẩn cấp ReCar">
-                                Cứu hộ 1900 6868
-                            </a>
+                        
                         </div>
                     </div>
                 </div>
@@ -454,27 +478,44 @@
 
             <!-- Cột phải: Thông tin người nhận, Thao tác Hợp đồng -->
             <div class="col-lg-4">
-                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
-                    <h5 class="fw-bold mb-3 border-bottom pb-3">Thông tin nhận xe</h5>
+                <div class="card border shadow-sm rounded-4 p-4 mb-4 sticky-top" style="top: 90px;">
+                    <h5 class="fw-bold mb-3 border-bottom pb-3 text-dark">Tóm tắt &amp; Hợp đồng</h5>
 
-                    <div class="mb-3">
-                        <label class="text-muted small d-block">Người nhận xe:</label>
-                        <span class="fw-bold text-dark fs-6">@Function.GetUserName(Context.Session)</span>
-                    </div>
+                    <div class="d-flex flex-column gap-3 mb-4 small">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="rounded-3 bg-light border d-inline-flex align-items-center justify-content-center flex-shrink-0 text-primary" style="width: 36px; height: 36px;">
+                                <i class="bi bi-person"></i>
+                            </span>
+                            <div>
+                                <div class="text-muted" style="font-size: 12px;">Người nhận xe</div>
+                                <div class="fw-bold text-dark">@Function.GetUserName(Context.Session)</div>
+                            </div>
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="text-muted small d-block">Số điện thoại liên hệ:</label>
-                        <span class="fw-bold text-dark">@(string.IsNullOrEmpty(Function.GetPhone(Context.Session)) ? "Chưa cập nhật" : Function.GetPhone(Context.Session))</span>
-                    </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="rounded-3 bg-light border d-inline-flex align-items-center justify-content-center flex-shrink-0 text-primary" style="width: 36px; height: 36px;">
+                                <i class="bi bi-telephone"></i>
+                            </span>
+                            <div>
+                                <div class="text-muted" style="font-size: 12px;">Số điện thoại</div>
+                                <div class="fw-bold text-dark">@(string.IsNullOrEmpty(Function.GetPhone(Context.Session)) ? "Chưa cập nhật" : Function.GetPhone(Context.Session))</div>
+                            </div>
+                        </div>
 
-                    <div class="mb-4">
-                        <label class="text-muted small d-block">Địa chỉ giao nhận xe:</label>
-                        <span class="text-secondary small">@(string.IsNullOrEmpty(Function.GetAddress(Context.Session)) ? "Nhận tại địa chỉ bàn giao ReCar" : Function.GetAddress(Context.Session))</span>
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="rounded-3 bg-light border d-inline-flex align-items-center justify-content-center flex-shrink-0 text-primary" style="width: 36px; height: 36px;">
+                                <i class="bi bi-geo-alt"></i>
+                            </span>
+                            <div>
+                                <div class="text-muted" style="font-size: 12px;">Địa chỉ giao nhận</div>
+                                <div class="text-dark fw-medium">@(string.IsNullOrEmpty(Function.GetAddress(Context.Session)) ? "Nhận tại địa chỉ xe" : Function.GetAddress(Context.Session))</div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="p-3 bg-light rounded-3 border mb-4">
                         <div class="d-flex justify-content-between mb-2 small">
-                            <span class="text-muted">@(isOrderFullPaid ? "Đã thanh toán qua sàn (100%):" : $"Tiền cọc giữ chỗ ({depositRate:0.#}%):")</span>
+                            <span class="text-muted">@(isOrderFullPaid ? "Đã thanh toán qua sàn:" : $"Tiền cọc giữ chỗ ({depositRate:0.#}%):")</span>
                             <span class="fw-bold text-success">@depositVal.ToString("N0") đ</span>
                         </div>
                         <div class="d-flex justify-content-between small">
@@ -495,7 +536,7 @@
                         var exReview = ViewBag.ExistingReview as CarRental.Models.CarReview;
                         if (exReview == null)
                         {
-                            <button type="button" class="btn btn-warning w-100 rounded-3 py-2.5 fw-bold mb-3 shadow-sm text-dark d-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#modalReviewOrder">
+                            <button type="button" class="btn btn-warning w-100 rounded-3 py-2 fw-bold mb-3 shadow-sm text-dark d-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#modalReviewOrder">
                                 <i class="bi bi-star-fill text-dark"></i>
                                 <span>Đánh giá chuyến đi</span>
                             </button>
@@ -514,7 +555,7 @@
 
                     <!-- Nút xem hợp đồng điện tử -->
                     <button type="button" class="btn btn-outline-primary w-100 rounded-3 py-2 fw-bold mb-3" data-bs-toggle="modal" data-bs-target="#contractModal">
-                        <i class="bi bi-file-earmark-text-fill me-1"></i> Xem Hợp đồng & Biên bản
+                        <i class="bi bi-file-earmark-text-fill me-1"></i> Xem Hợp đồng &amp; Biên bản
                     </button>
 
                     @if (isCancelled)
@@ -532,12 +573,6 @@
                             </button>
                         </form>
                     }
-                </div>
-
-                <div class="text-center">
-                    <a href="/Accounts/Index?tab=orders" class="text-decoration-none text-muted small">
-                        <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách đơn hàng
-                    </a>
                 </div>
             </div>
         </div>
@@ -572,7 +607,7 @@
                     <ul class="list-unstyled mb-2">
                         <li><strong>Đại diện:</strong> Đối tác Chủ xe cá nhân/Hộ kinh doanh đã được xác thực trên nền tảng ReCar</li>
                         <li><strong>Tình trạng xe:</strong> Phương tiện đã được phê duyệt đăng kiểm, bảo hiểm và hồ sơ pháp lý bởi Admin ReCar</li>
-                        <li><strong>Trách nhiệm:</strong> Bàn giao phương tiện đúng hẹn và trực tiếp phục vụ lái xe nếu khách chọn gói Có tài xế</li>
+                        <li><strong>Trách nhiệm:</strong> Bàn giao phương tiện sạch sẽ, đúng giờ và đầy đủ giấy tờ theo lịch trình đã đặt</li>
                     </ul>
 
                     <div class="contract-section-title">BÊN B (BÊN THUÊ XE):</div>
@@ -580,14 +615,7 @@
                         <li><strong>Họ và tên:</strong> @Function.GetUserName(Context.Session)</li>
                         <li><strong>Số điện thoại:</strong> @Function.GetPhone(Context.Session)</li>
                         <li><strong>Địa chỉ liên hệ:</strong> @Function.GetAddress(Context.Session)</li>
-                        @if (isWithDriver)
-                        {
-                            <li><strong>Hình thức dịch vụ:</strong> <span class="badge bg-warning text-dark">Thuê xe có tài xế</span> (Tài xế phục vụ điều khiển phương tiện, khách hàng không cần xuất trình GPLX).</li>
-                        }
-                        else
-                        {
-                            <li><strong>Hình thức dịch vụ:</strong> <span class="badge bg-primary">Thuê xe tự lái</span> (Khách hàng nhận xe từ chủ xe và tự điều khiển, cam kết có GPLX B1/B2 hợp lệ).</li>
-                        }
+                        <li><strong>Hình thức dịch vụ:</strong> <span class="badge bg-primary">Thuê xe tự lái</span> (Khách hàng nhận xe từ chủ xe và tự điều khiển, cam kết có GPLX B1/B2 hợp lệ).</li>
                     </ul>
 
                     <div class="contract-section-title">ĐƠN VỊ VẬN HÀNH NỀN TẢNG (TRUNG GIAN BẢO LÃNH):</div>
@@ -614,7 +642,7 @@
                                 <tr>
                                     <td><strong>@item.CarName</strong></td>
                                     <td>@(carObj != null && !string.IsNullOrEmpty(carObj.LicensePlate) ? carObj.LicensePlate : "N/A")</td>
-                                    <td>@(isWithDriver ? "Có tài xế" : "Tự lái")</td>
+                                    <td>Tự lái</td>
                                     <td>@item.pickupDate.ToString("dd/MM/yyyy")</td>
                                     <td>@item.returnDate.ToString("dd/MM/yyyy")</td>
                                     <td>@item.Quantity xe</td>
@@ -627,17 +655,13 @@
                     <ul>
                         @if (isOrderFullPaid)
                         {
-                            <li>Bên B đã hoàn tất thanh toán <strong>100% trọn gói giá trị hợp đồng thuê xe (@depositVal.ToString("N0") VNĐ)</strong> qua cổng thanh toán VNPay do sàn ReCar bảo lãnh.</li>
+                            <li>Bên B đã hoàn tất thanh toán <strong>100% trọn gói giá trị hợp đồng thuê xe (@depositVal.ToString("N0") VNĐ)</strong> qua cổng thanh toán ZaloPay / Ví ReCar do sàn ReCar bảo lãnh.</li>
                             <li>Bên B không cần thanh toán thêm tiền thuê xe khi nhận bàn giao xe từ Bên A (ngoại trừ phụ phí vượt hạn mức km hoặc chi phí nhiên liệu phát sinh thực tế nếu có).</li>
                         }
                         else
                         {
                             <li>Bên B có nghĩa vụ thanh toán khoản tiền cọc @depositRate.ToString("0.#")% (@depositVal.ToString("N0") VNĐ) qua cổng thanh toán do ReCar bảo lãnh để xác nhận đặt xe.</li>
                             <li>Số tiền còn lại @((100m - depositRate).ToString("0.#"))% (@paymentVal.ToString("N0") VNĐ) sẽ được Bên B thanh toán trực tiếp cho Chủ xe (Bên A) ngay khi nhận bàn giao xe và đối chiếu thực tế.</li>
-                        }
-                        @if (isWithDriver)
-                        {
-                            <li>Chi phí đơn hàng đã bao gồm tiền thuê phương tiện và <strong>phụ phí tài xế</strong> (500.000đ/ngày).</li>
                         }
                     </ul>
 
@@ -661,16 +685,8 @@
 
                     <div class="contract-section-title">ĐIỀU 4: TRÁCH NHIỆM VÀ CAM KẾT CỦA CÁC BÊN</div>
                     <ul>
-                        @if (isWithDriver)
-                        {
-                            <li><strong>Bên A (Chủ xe & Tài xế):</strong> Chịu trách nhiệm cung cấp phương tiện tiêu chuẩn kỹ thuật an toàn, tài xế điều khiển xe an toàn, lịch sự, đúng giờ. Mọi sự cố va chạm hoặc vi phạm Luật Giao thông trong quá trình phục vụ thuộc trách nhiệm của Bên A.</li>
-                            <li><strong>Bên B (Khách hàng):</strong> Sử dụng phương tiện đúng lịch trình và mục đích thỏa thuận, không mang chất cấm, chất cháy nổ lên xe; thanh toán đủ tiền thuê cho chủ xe theo thỏa thuận.</li>
-                        }
-                        else
-                        {
-                            <li><strong>Bên A (Chủ xe):</strong> Bàn giao xe đúng chủng loại, đảm bảo xe sạch sẽ, an toàn kỹ thuật, đầy đủ giấy tờ đăng ký và bảo hiểm hợp lệ.</li>
-                            <li><strong>Bên B (Khách tự lái):</strong> Cam kết người điều khiển phương tiện có Giấy phép lái xe hợp lệ, trực tiếp lái xe đúng mục đích, chấp hành nghiêm chỉnh Luật Giao thông và tự chịu trách nhiệm về các vi phạm giao thông phát sinh trong thời gian thuê.</li>
-                        }
+                        <li><strong>Bên A (Chủ xe):</strong> Bàn giao xe đúng chủng loại, đảm bảo xe sạch sẽ, an toàn kỹ thuật, đầy đủ giấy tờ đăng ký và bảo hiểm hợp lệ.</li>
+                        <li><strong>Bên B (Khách tự lái):</strong> Cam kết người điều khiển phương tiện có Giấy phép lái xe hợp lệ, trực tiếp lái xe đúng mục đích, chấp hành nghiêm chỉnh Luật Giao thông và tự chịu trách nhiệm về các vi phạm giao thông phát sinh trong thời gian thuê.</li>
                         <li><strong>Nền tảng ReCar:</strong> Giám sát giao dịch, bảo vệ tiền cọc minh bạch và hỗ trợ hòa giải nếu phát sinh tranh chấp giữa Chủ xe và Khách thuê.</li>
                     </ul>
 

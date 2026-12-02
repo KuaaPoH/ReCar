@@ -152,8 +152,6 @@ namespace CarRental.Areas.CarOwner.Controllers
             // Xử lý upload ảnh (nếu có)
             string idCardFrontPath = model.ExistingIdCardFrontImage ?? string.Empty;
             string idCardBackPath = model.ExistingIdCardBackImage ?? string.Empty;
-            string licenseImagePath = !string.IsNullOrEmpty(model.ExistingLicenseImage) ? model.ExistingLicenseImage : (customer.LicenseImage ?? string.Empty);
-            string licenseBackImagePath = !string.IsNullOrEmpty(model.ExistingLicenseBackImage) ? model.ExistingLicenseBackImage : (customer.LicenseBackImage ?? string.Empty);
 
             if (model.IdCardFrontFile != null && model.IdCardFrontFile.Length > 0)
             {
@@ -165,29 +163,19 @@ namespace CarRental.Areas.CarOwner.Controllers
                 idCardBackPath = Function.UploadImage(model.IdCardBackFile, "KYC");
             }
 
-            if (model.LicenseImageFile != null && model.LicenseImageFile.Length > 0)
+            // Đăng ký làm Chủ xe không cần GPLX, chỉ bắt buộc đủ 2 mặt CCCD để xác minh danh tính
+            if (string.IsNullOrWhiteSpace(idCardFrontPath) || string.IsNullOrWhiteSpace(idCardBackPath))
             {
-                licenseImagePath = Function.UploadImage(model.LicenseImageFile, "KYC");
-            }
-
-            if (model.LicenseBackImageFile != null && model.LicenseBackImageFile.Length > 0)
-            {
-                licenseBackImagePath = Function.UploadImage(model.LicenseBackImageFile, "KYC");
-            }
-
-            // Bắt buộc đủ 2 mặt GPLX
-            if (string.IsNullOrWhiteSpace(licenseImagePath) || string.IsNullOrWhiteSpace(licenseBackImagePath))
-            {
-                if (string.IsNullOrWhiteSpace(licenseImagePath))
+                if (string.IsNullOrWhiteSpace(idCardFrontPath))
                 {
-                    ModelState.AddModelError("LicenseImageFile", "Vui lòng tải lên ảnh mặt trước Giấy phép lái xe.");
+                    ModelState.AddModelError("IdCardFrontFile", "Vui lòng tải lên ảnh mặt trước CCCD.");
                 }
-                if (string.IsNullOrWhiteSpace(licenseBackImagePath))
+                if (string.IsNullOrWhiteSpace(idCardBackPath))
                 {
-                    ModelState.AddModelError("LicenseBackImageFile", "Vui lòng tải lên ảnh mặt sau Giấy phép lái xe.");
+                    ModelState.AddModelError("IdCardBackFile", "Vui lòng tải lên ảnh mặt sau CCCD.");
                 }
-                model.ExistingLicenseImage = licenseImagePath;
-                model.ExistingLicenseBackImage = licenseBackImagePath;
+                model.ExistingIdCardFrontImage = idCardFrontPath;
+                model.ExistingIdCardBackImage = idCardBackPath;
                 ViewBag.Banks = await _context.Banks
                     .Where(b => b.IsActive)
                     .OrderBy(b => b.DisplayOrder)
@@ -221,11 +209,7 @@ namespace CarRental.Areas.CarOwner.Controllers
             registration.IdCardIssuePlace = model.IdCardIssuePlace?.Trim();
             registration.IdCardFrontImage = idCardFrontPath;
             registration.IdCardBackImage = idCardBackPath;
-            registration.LicenseNumber = model.LicenseNumber.Trim();
-            registration.LicenseClass = model.LicenseClass?.Trim() ?? "B2";
-            registration.LicenseExpiryDate = model.LicenseExpiryDate;
-            registration.LicenseImage = licenseImagePath;
-            registration.LicenseBackImage = licenseBackImagePath;
+            registration.LicenseNumber = customer.LicenseNumber ?? string.Empty;
             registration.BankName = model.BankName.Trim();
             registration.AccountNumber = model.AccountNumber.Trim();
             registration.AccountHolder = model.AccountHolder.Trim().ToUpper();
@@ -233,20 +217,11 @@ namespace CarRental.Areas.CarOwner.Controllers
             registration.RejectReason = null;
             registration.CreatedAt = DateTime.Now;
 
-            // Đồng bộ cập nhật thông tin định danh vào bảng Customers để dữ liệu profile khách hàng luôn đầy đủ
+            // Đồng bộ cập nhật thông tin định danh vào bảng Customers (giữ nguyên thông tin GPLX nếu khách đã có để thuê xe)
             customer.FullName = model.FullName.Trim();
             customer.PhoneNumber = model.Phone.Trim();
             customer.Address = model.Address?.Trim();
             customer.Idcard = model.IdCard.Trim();
-            customer.LicenseNumber = model.LicenseNumber.Trim();
-            if (!string.IsNullOrEmpty(licenseImagePath))
-            {
-                customer.LicenseImage = licenseImagePath;
-            }
-            if (!string.IsNullOrEmpty(licenseBackImagePath))
-            {
-                customer.LicenseBackImage = licenseBackImagePath;
-            }
             customer.Bank = model.BankName.Trim();
             customer.AccountNumber = model.AccountNumber.Trim();
             customer.CompanyName = model.AccountHolder.Trim().ToUpper(); // Tên chủ tài khoản
@@ -305,8 +280,7 @@ namespace CarRental.Areas.CarOwner.Controllers
                     Phone = customer.PhoneNumber ?? "0900000000",
                     Email = customer.Email ?? userEmail ?? "partner@recar.vn",
                     IdCard = customer.Idcard ?? "079204008921",
-                    LicenseNumber = customer.LicenseNumber ?? "790158291042",
-                    LicenseClass = "B2",
+                    LicenseNumber = customer.LicenseNumber ?? string.Empty,
                     BankName = customer.Bank ?? "Vietcombank",
                     AccountNumber = customer.AccountNumber ?? "9876543210",
                     AccountHolder = customer.CompanyName ?? customer.FullName?.ToUpper() ?? "NGUYEN VAN A",
@@ -400,7 +374,7 @@ namespace CarRental.Areas.CarOwner.Controllers
                     Phone = customer?.PhoneNumber ?? "0900000000",
                     Email = userEmail ?? "partner@recar.vn",
                     IdCard = customer?.Idcard ?? "079204008921",
-                    LicenseNumber = customer?.LicenseNumber ?? "790158291042",
+                    LicenseNumber = customer?.LicenseNumber ?? string.Empty,
                     Status = "Approved",
                     CreatedAt = DateTime.Now
                 };

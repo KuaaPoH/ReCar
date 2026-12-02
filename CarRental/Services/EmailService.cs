@@ -7,6 +7,18 @@ namespace CarRental.Services
     {
         Task<(bool Success, string Message)> SendQuickRegisterPasswordAsync(string toEmail, string fullName, string tempPassword);
         Task<(bool Success, string Message)> SendResetPasswordAsync(string toEmail, string fullName, string newPassword);
+        Task<(bool Success, string Message)> SendNewOrderOwnerNotificationAsync(
+            string toEmail,
+            string ownerName,
+            int orderId,
+            string carName,
+            string licensePlate,
+            string customerName,
+            string customerPhone,
+            DateTime? startDate,
+            DateTime? endDate,
+            decimal totalAmount,
+            decimal depositAmount);
     }
 
     public class EmailService : IEmailService
@@ -44,13 +56,58 @@ namespace CarRental.Services
             );
         }
 
-        private async Task<(bool Success, string Message)> SendPasswordEmailCoreAsync(
+        public async Task<(bool Success, string Message)> SendNewOrderOwnerNotificationAsync(
+            string toEmail,
+            string ownerName,
+            int orderId,
+            string carName,
+            string licensePlate,
+            string customerName,
+            string customerPhone,
+            DateTime? startDate,
+            DateTime? endDate,
+            decimal totalAmount,
+            decimal depositAmount)
+        {
+            if (string.IsNullOrWhiteSpace(toEmail))
+            {
+                return (false, "Chủ xe chưa có địa chỉ email.");
+            }
+
+            var htmlBody = BuildNewOrderOwnerEmailBody(
+                ownerName,
+                orderId,
+                carName,
+                licensePlate,
+                customerName,
+                customerPhone,
+                startDate,
+                endDate,
+                totalAmount,
+                depositAmount);
+
+            return await SendEmailCoreAsync(
+                toEmail,
+                $"[ReCar] Đơn đặt xe mới #RC-{orderId} - {carName}",
+                htmlBody);
+        }
+
+        private Task<(bool Success, string Message)> SendPasswordEmailCoreAsync(
             string toEmail,
             string subject,
             string fullName,
             string password,
             string introText,
             string passwordLabel)
+        {
+            var body = BuildEmailBody(fullName, toEmail, password, introText, passwordLabel);
+            return SendEmailCoreAsync(toEmail, subject, body);
+        }
+
+        private async Task<(bool Success, string Message)> SendEmailCoreAsync(
+            string toEmail,
+            string subject,
+            string htmlBody)
         {
             var smtpHost = _config["EmailSettings:SmtpHost"] ?? "smtp.gmail.com";
             var smtpPort = int.TryParse(_config["EmailSettings:SmtpPort"], out var port) ? port : 587;
@@ -71,7 +128,7 @@ namespace CarRental.Services
                     From = new MailAddress(senderEmail, senderName),
                     Subject = subject,
                     IsBodyHtml = true,
-                    Body = BuildEmailBody(fullName, toEmail, password, introText, passwordLabel)
+                    Body = htmlBody
                 };
                 message.To.Add(new MailAddress(toEmail));
 
@@ -128,6 +185,92 @@ namespace CarRental.Services
     </div>
     <div style='background:#f8fafc;padding:14px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#94a3b8;text-align:center;'>
       © {DateTime.Now.Year} ReCar Smart Mobility. Email được gửi tự động, vui lòng không trả lời.
+    </div>
+  </div>
+</body>
+</html>";
+        }
+
+        private static string BuildNewOrderOwnerEmailBody(
+            string ownerName,
+            int orderId,
+            string carName,
+            string licensePlate,
+            string customerName,
+            string customerPhone,
+            DateTime? startDate,
+            DateTime? endDate,
+            decimal totalAmount,
+            decimal depositAmount)
+        {
+            var safeOwner = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(ownerName) ? "Đối tác Chủ xe" : ownerName);
+            var safeCar = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(carName) ? "Xe ô tô" : carName);
+            var safePlate = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(licensePlate) ? "—" : licensePlate);
+            var safeCustomer = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(customerName) ? "Khách hàng" : customerName);
+            var safePhone = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(customerPhone) ? "—" : customerPhone);
+            var startStr = startDate?.ToString("dd/MM/yyyy HH:mm") ?? "—";
+            var endStr = endDate?.ToString("dd/MM/yyyy HH:mm") ?? "—";
+            var remainAmount = Math.Max(0, totalAmount - depositAmount);
+
+            return $@"
+<!DOCTYPE html>
+<html lang='vi'>
+<head><meta charset='utf-8'></head>
+<body style='margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a;'>
+  <div style='max-width:580px;margin:32px auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 10px 25px rgba(15,23,42,0.06);'>
+    <div style='background:linear-gradient(135deg,#0f172a,#0284c7);padding:24px 28px;color:#ffffff;'>
+      <div style='font-size:22px;font-weight:800;letter-spacing:0.3px;'>ReCar Partner</div>
+      <div style='font-size:13px;opacity:0.9;margin-top:4px;'>Thông báo đơn đặt xe mới từ khách hàng</div>
+    </div>
+    <div style='padding:28px;'>
+      <h2 style='margin:0 0 10px;font-size:18px;color:#0f172a;'>Xin chào {safeOwner},</h2>
+      <p style='margin:0 0 18px;font-size:14px;line-height:1.6;color:#334155;'>
+        Bạn vừa có một đơn đặt thuê xe mới <strong>#RC-{orderId}</strong> đã thanh toán tiền cọc qua sàn ReCar.
+      </p>
+
+      <div style='background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px 18px;margin-bottom:18px;'>
+        <table style='width:100%;border-collapse:collapse;font-size:13.5px;'>
+          <tr>
+            <td style='padding:6px 0;color:#64748b;width:40%;'>Mã đơn hàng:</td>
+            <td style='padding:6px 0;font-weight:700;color:#0284c7;'>#RC-{orderId}</td>
+          </tr>
+          <tr>
+            <td style='padding:6px 0;color:#64748b;'>Xe được thuê:</td>
+            <td style='padding:6px 0;font-weight:700;color:#0f172a;'>{safeCar} ({safePlate})</td>
+          </tr>
+          <tr>
+            <td style='padding:6px 0;color:#64748b;'>Khách thuê:</td>
+            <td style='padding:6px 0;font-weight:600;color:#0f172a;'>{safeCustomer} &bull; {safePhone}</td>
+          </tr>
+          <tr>
+            <td style='padding:6px 0;color:#64748b;'>Nhận xe:</td>
+            <td style='padding:6px 0;color:#0f172a;'>{startStr}</td>
+          </tr>
+          <tr>
+            <td style='padding:6px 0;color:#64748b;'>Trả xe:</td>
+            <td style='padding:6px 0;color:#0f172a;'>{endStr}</td>
+          </tr>
+          <tr>
+            <td style='padding:6px 0;color:#64748b;border-top:1px dashed #cbd5e1;'>Tổng giá trị đơn:</td>
+            <td style='padding:6px 0;font-weight:700;color:#0f172a;border-top:1px dashed #cbd5e1;'>{totalAmount:N0} đ</td>
+          </tr>
+          <tr>
+            <td style='padding:6px 0;color:#64748b;'>Tiền cọc giữ trên sàn:</td>
+            <td style='padding:6px 0;font-weight:700;color:#059669;'>{depositAmount:N0} đ</td>
+          </tr>
+          <tr>
+            <td style='padding:6px 0;color:#64748b;'>Khách thanh toán khi nhận xe:</td>
+            <td style='padding:6px 0;font-weight:700;color:#d97706;'>{remainAmount:N0} đ</td>
+          </tr>
+        </table>
+      </div>
+
+      <p style='margin:0;font-size:13px;line-height:1.6;color:#475569;'>
+        Vui lòng truy cập <strong>Kênh Quản lý Chủ xe</strong> trên hệ thống ReCar để kiểm tra lịch và chuẩn bị bàn giao xe (Check-in) đúng hẹn cho khách hàng.
+      </p>
+    </div>
+    <div style='background:#f8fafc;padding:14px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#94a3b8;text-align:center;'>
+      © {DateTime.Now.Year} ReCar Smart Mobility. Email thông báo tự động.
     </div>
   </div>
 </body>

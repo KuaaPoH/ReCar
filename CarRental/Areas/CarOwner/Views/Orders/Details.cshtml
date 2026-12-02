@@ -137,7 +137,7 @@
                         @{
                             var orderDelivery = CarRental.Utilities.Function.ParseOrderDeliveryInfo(Model.Notes);
                         }
-                        @(car?.Seat ?? 5) chỗ · @(car?.Transmission ?? "Tự động") · @(car?.Fuel ?? "Xăng") · @(car?.Color ?? "Màu cơ bản") · <strong>@orderDelivery.DriveMode</strong>
+                        @(car?.Seat ?? 5) chỗ · @(car?.Transmission ?? "Tự động") · @(car?.Fuel ?? "Xăng") · @(car?.Color ?? "Màu cơ bản") · <strong>Tự lái</strong>
                     </p>
 
                     <!-- Hình thức giao nhận xe -->
@@ -874,7 +874,7 @@
                         }
                         else
                         {
-                            <span>Chờ khách hàng thanh toán qua cổng VNPay</span>
+                            <span>Chờ khách hàng thanh toán qua cổng ZaloPay / Ví ReCar</span>
                         }
                     </p>
                 </div>
@@ -1751,6 +1751,12 @@
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
+            }
+            const openMode = new URLSearchParams(window.location.search).get('open');
+            if (openMode === 'checkout' && @(Model.StatusId == 4 ? "true" : "false")) {
+                setTimeout(() => openInspectionModal('return', true), 150);
+            } else if (openMode === 'checkin' && @((Model.StatusId == 3 || Model.StatusId == 1) ? "true" : "false")) {
+                setTimeout(() => openInspectionModal('handover', true), 150);
             }
         });
     </script>

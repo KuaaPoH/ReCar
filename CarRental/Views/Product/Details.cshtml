@@ -997,46 +997,9 @@
                 <form asp-controller="Cart" asp-action="AddToCart" asp-route-id="@Model.CarId" method="post" id="detailBookingForm">
 
                     <input type="hidden" name="quantity" value="1" />
+                    <input type="hidden" name="driveMode" id="detailDriveModeInput" value="Tự lái" />
 
-
-
-                    <!-- Lựa chọn hình thức thuê xe: Tự lái hoặc Có tài xế -->
-
-                    <div class="mb-3">
-
-                        <label class="form-label small fw-bold text-dark d-flex justify-content-between align-items-center">
-
-                            <span><i class="bi bi-person-gear text-primary me-1"></i> Hình thức thuê xe</span>
-
-                            <span class="badge bg-light text-muted border fw-normal" style="font-size: 11px;">Chọn nhu cầu</span>
-
-                        </label>
-
-                        <div class="d-flex gap-2">
-
-                            <button type="button" class="btn btn-sm flex-fill fw-semibold recar-drive-mode-btn btn-primary text-white" data-mode="Tự lái" id="btnModeSelf">
-
-                                <i class="bi bi-car-front me-1"></i> Tự lái
-
-                            </button>
-
-                            <button type="button" class="btn btn-sm flex-fill fw-semibold recar-drive-mode-btn btn-outline-secondary" data-mode="Có tài xế" id="btnModeDriver">
-
-                                <i class="bi bi-person-badge me-1"></i> Có tài xế
-
-                            </button>
-
-                        </div>
-
-                        <input type="hidden" name="driveMode" id="detailDriveModeInput" value="Tự lái" />
-
-                        <div class="form-text text-muted mt-1" id="driveModeDesc" style="font-size: 11px;">
-
-                            <i class="bi bi-info-circle text-primary"></i> Khách hàng nhận xe từ chủ xe và tự lái. Yêu cầu xuất trình CCCD & GPLX B1/B2 khi nhận xe.
-
-                        </div>
-
-                    </div>
+                   
 
                     <!-- Lựa chọn hình thức nhận xe: Nhận tại địa chỉ xe hoặc Giao xe tận nơi -->
                     <div class="mb-3">
@@ -1122,14 +1085,6 @@
                             <span class="text-muted">Tiền thuê xe:</span>
 
                             <span class="fw-bold text-dark" id="carRentalPriceText">@((finalPrice * 2).ToString("N0"))đ</span>
-
-                        </div>
-
-                        <div class="d-flex justify-content-between mb-2" id="driverFeeRow" style="display: none !important;">
-
-                            <span class="text-muted">Phụ phí tài xế:</span>
-
-                            <span class="fw-bold text-primary" id="driverFeeText">0đ</span>
 
                         </div>
 
@@ -1247,7 +1202,7 @@
 
                     <p class="text-muted text-center m-0" style="font-size: 0.75rem;">
 
-                        <i class="bi bi-shield-lock-fill text-success me-1"></i> Đặt cọc @depositPct% trực tuyến an toàn qua cổng VNPay.
+                        <i class="bi bi-shield-lock-fill text-success me-1"></i> Đặt cọc @depositPct% trực tuyến an toàn qua ZaloPay &amp; Ví ReCar.
 
                     </p>
 
@@ -1703,77 +1658,13 @@
 
             var unitPrice = @finalPrice;
 
-            var driverFeeDaily = @((long)(carPolicy?.DriverFee ?? 300000));
-
             var deliverySupported = @(carPolicy?.DeliverySupported == true ? "true" : "false");
 
             var deliveryFeeAmount = @((long)(carPolicy?.DeliveryFee ?? 0));
 
             var carPickupLocation = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Location ?? "địa chỉ chủ xe"));
 
-            var currentDriveMode = "Tự lái";
-
             var currentDeliveryMode = "Nhận tại địa chỉ xe";
-
-
-
-            // Kiểm tra xem trang có nhận param driveMode từ URL không (ví dụ từ Trang chủ)
-
-            var urlParams = new URLSearchParams(window.location.search);
-
-            if (urlParams.get('driveMode') === 'Có tài xế' || urlParams.get('driveMode') === 'with-driver') {
-
-                setDriveMode('Có tài xế');
-
-            }
-
-
-
-            $('.recar-drive-mode-btn').on('click', function() {
-
-                var mode = $(this).data('mode');
-
-                setDriveMode(mode);
-
-            });
-
-
-
-            function setDriveMode(mode) {
-
-                currentDriveMode = mode;
-
-                $('#detailDriveModeInput').val(mode);
-
-                $('.recar-drive-mode-btn').removeClass('active btn-primary text-white').addClass('btn-outline-secondary');
-
-                
-
-                if (mode === 'Có tài xế') {
-
-                    $('#btnModeDriver').addClass('active btn-primary text-white').removeClass('btn-outline-secondary');
-
-                    $('#btnModeSelf').removeClass('active btn-primary text-white').addClass('btn-outline-secondary');
-
-                    $('#driverFeeRow').attr('style', 'display: flex !important;');
-
-                    $('#driveModeDesc').html('<i class="bi bi-shield-check text-success"></i> <b>Thuê xe có tài xế</b> (+' + Number(driverFeeDaily).toLocaleString('vi-VN') + 'đ/ngày). Khách hàng không cần bằng lái ô tô.');
-
-                } else {
-
-                    $('#btnModeSelf').addClass('active btn-primary text-white').removeClass('btn-outline-secondary');
-
-                    $('#btnModeDriver').removeClass('active btn-primary text-white').addClass('btn-outline-secondary');
-
-                    $('#driverFeeRow').attr('style', 'display: none !important;');
-
-                    $('#driveModeDesc').html('<i class="bi bi-info-circle text-primary"></i> Khách hàng nhận xe từ chủ xe và tự lái. Yêu cầu xuất trình CCCD & GPLX B1/B2 khi nhận xe.');
-
-                }
-
-                calculateTotals();
-
-            }
 
             $('.recar-delivery-mode-btn').on('click', function() {
                 var delivery = $(this).data('delivery');
@@ -1839,11 +1730,9 @@
 
                 var carTotal = unitPrice * diffDays;
 
-                var driverFeeTotal = (currentDriveMode === 'Có tài xế') ? (driverFeeDaily * diffDays) : 0;
-
                 var deliveryFeeTotal = (deliverySupported && currentDeliveryMode === 'Giao xe tận nơi') ? deliveryFeeAmount : 0;
 
-                var total = carTotal + driverFeeTotal + deliveryFeeTotal;
+                var total = carTotal + deliveryFeeTotal;
 
 
 
@@ -1857,8 +1746,6 @@
                 $('#rentalDaysText').text(diffDays + ' ngày');
 
                 $('#carRentalPriceText').text(carTotal.toLocaleString('vi-VN') + 'đ');
-
-                $('#driverFeeText').text(driverFeeTotal.toLocaleString('vi-VN') + 'đ (' + diffDays + ' ngày)');
 
                 $('#deliveryFeeText').text(deliveryFeeTotal > 0 ? ('+' + deliveryFeeTotal.toLocaleString('vi-VN') + 'đ') : 'Miễn phí');
 

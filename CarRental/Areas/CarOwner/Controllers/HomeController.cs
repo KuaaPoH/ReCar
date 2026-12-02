@@ -70,25 +70,49 @@ namespace CarRental.Areas.CarOwner.Controllers
             var busyCars = _context.Cars.Count(c => c.OwnerId == ownerId && (c.CarStatus == "Đang bận" || c.CarStatus == "Đang có khách"));
             var otherCars = Math.Max(0, totalCars - activeCars - busyCars);
 
-            // Lấy tất cả đơn thuê liên quan đến xe của chủ xe
-            var ownerOrders = _context.OrderDetails
-                .Include(od => od.Order)
-                .Where(od => od.Car != null && od.Car.OwnerId == ownerId && od.Order != null)
+            // Lấy tất cả đơn thuê liên quan đến xe của chủ xe (gom theo Order để đếm đúng cuốc xe)
+            var ownerDistinctOrders = _context.CarRentalOrders
+                .Include(o => o.Customer)
+                .Include(o => o.Status)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.Car)
+                .Where(o => o.OrderDetails.Any(od => od.Car != null && od.Car.OwnerId == ownerId))
+                .OrderByDescending(o => o.OrderId)
                 .ToList();
 
-            var totalOrders = ownerOrders.Count;
-            var completedOrders = ownerOrders.Count(od => od.Order!.StatusId == 5);
-            var processingOrders = ownerOrders.Count(od => od.Order!.StatusId == 3 || od.Order!.StatusId == 4);
-
-            decimal CalcOrderDetailAmount(OrderDetail od)
+            foreach (var ord in ownerDistinctOrders)
             {
-                decimal orderTotal = (od.Order?.Deposit ?? 0m) + (od.Order?.Payment ?? 0m);
+                ord.OrderDetails = ord.OrderDetails
+                    .Where(od => od.Car != null && od.Car.OwnerId == ownerId)
+                    .ToList();
+            }
+
+            var totalOrders = ownerDistinctOrders.Count;
+            var inProgressTrips = ownerDistinctOrders.Count(o => o.StatusId == 4);
+            var waitingHandoverOrders = ownerDistinctOrders.Count(o => o.StatusId == 3);
+            var completedOrders = ownerDistinctOrders.Count(o => o.StatusId == 5);
+            var processingOrders = inProgressTrips + waitingHandoverOrders;
+
+            var activeTrips = ownerDistinctOrders
+                .Where(o => o.StatusId == 4 || o.StatusId == 3)
+                .OrderBy(o => o.StatusId == 4 ? 0 : 1)
+                .ThenBy(o => o.OrderDetails.FirstOrDefault()?.PickupDate ?? DateTime.MaxValue)
+                .ToList();
+
+            decimal CalcOrderAmount(CarRentalOrder ord)
+            {
+                decimal orderTotal = (ord.Deposit ?? 0m) + (ord.Payment ?? 0m);
                 if (orderTotal > 0)
                     return orderTotal;
-                int days = od.Quantity ?? 1;
-                if (od.PickupDate.HasValue && od.ReturnDate.HasValue)
-                    days = Math.Max(1, (int)Math.Ceiling((od.ReturnDate.Value.Date - od.PickupDate.Value.Date).TotalDays));
-                return (od.Price ?? 0m) * days;
+
+                var d = ord.OrderDetails.FirstOrDefault();
+                if (d != null && d.Price.HasValue && d.Price.Value > 0)
+                    return d.Price.Value;
+
+                int days = d?.Quantity ?? 1;
+                if (d?.PickupDate.HasValue == true && d?.ReturnDate.HasValue == true)
+                    days = Math.Max(1, (int)Math.Ceiling((d.ReturnDate.Value.Date - d.PickupDate.Value.Date).TotalDays));
+                return (d?.Car?.Price ?? 0m) * days;
             }
 
             var sysSetting = _context.SystemSettings.FirstOrDefault();
@@ -97,22 +121,26 @@ namespace CarRental.Areas.CarOwner.Controllers
             decimal defaultCommRate = cfgCommissionPct / 100m;
             decimal defaultDepRate = cfgDepositPct / 100m;
 
-            decimal CalcOrderNetAmount(OrderDetail od)
+            decimal CalcOrderNetAmount(CarRentalOrder ord)
             {
-                decimal gross = CalcOrderDetailAmount(od);
-                decimal fee = od.Order?.PlatformFee ?? Math.Round(gross * defaultCommRate, 0);
+                decimal gross = CalcOrderAmount(ord);
+                decimal fee = ord.PlatformFee ?? Math.Round(gross * defaultCommRate, 0);
                 return Math.Max(0m, gross - fee);
             }
 
-            var validRevenueOrders = ownerOrders
-                .Where(od => od.Order!.StatusId == 3 || od.Order!.StatusId == 4 || od.Order!.StatusId == 5)
+            // Doanh thu thực nhận chỉ tính trên các cuốc đã hoàn tất (StatusId == 5)
+            var completedRevenueOrders = ownerDistinctOrders
+                .Where(o => o.StatusId == 5)
                 .ToList();
 
-            var totalGross = validRevenueOrders.Sum(od => CalcOrderDetailAmount(od));
-            var totalNet = validRevenueOrders.Sum(od => CalcOrderNetAmount(od));
-            var heldDeposits = validRevenueOrders
-                .Where(od => od.Order!.StatusId == 3 || od.Order!.StatusId == 4)
-                .Sum(od => od.Order!.Deposit ?? Math.Round(CalcOrderDetailAmount(od) * defaultDepRate, 0));
+            var holdingDepositOrders = ownerDistinctOrders
+                .Where(o => o.StatusId == 3 || o.StatusId == 4)
+                .ToList();
+
+            var totalGross = completedRevenueOrders.Sum(o => CalcOrderAmount(o));
+            var totalNet = completedRevenueOrders.Sum(o => CalcOrderNetAmount(o));
+            var heldDeposits = holdingDepositOrders
+                .Sum(o => o.Deposit ?? Math.Round(CalcOrderAmount(o) * defaultDepRate, 0));
 
             // Số liệu tháng hiện tại & tháng trước
             var nowVn = Function.NowVn;
@@ -120,23 +148,25 @@ namespace CarRental.Areas.CarOwner.Controllers
             var prevMonthDate = nowVn.AddMonths(-1);
             var prevMonthStart = new DateOnly(prevMonthDate.Year, prevMonthDate.Month, 1);
 
-            var thisMonthOrders = validRevenueOrders.Where(od =>
-                od.Order!.OrderDate.HasValue &&
-                od.Order.OrderDate.Value.Year == thisMonthStart.Year &&
-                od.Order.OrderDate.Value.Month == thisMonthStart.Month).ToList();
+            var thisMonthCompletedOrders = completedRevenueOrders.Where(o =>
+                o.OrderDate.HasValue &&
+                o.OrderDate.Value.Year == thisMonthStart.Year &&
+                o.OrderDate.Value.Month == thisMonthStart.Month).ToList();
 
-            var prevMonthOrders = validRevenueOrders.Where(od =>
-                od.Order!.OrderDate.HasValue &&
-                od.Order.OrderDate.Value.Year == prevMonthStart.Year &&
-                od.Order.OrderDate.Value.Month == prevMonthStart.Month).ToList();
+            var prevMonthCompletedOrders = completedRevenueOrders.Where(o =>
+                o.OrderDate.HasValue &&
+                o.OrderDate.Value.Year == prevMonthStart.Year &&
+                o.OrderDate.Value.Month == prevMonthStart.Month).ToList();
 
-            decimal monthGross = thisMonthOrders.Sum(od => CalcOrderDetailAmount(od));
-            decimal monthNet = thisMonthOrders.Sum(od => CalcOrderNetAmount(od));
-            decimal monthHeldDeposits = thisMonthOrders
-                .Where(od => od.Order!.StatusId == 3 || od.Order!.StatusId == 4)
-                .Sum(od => od.Order!.Deposit ?? Math.Round(CalcOrderDetailAmount(od) * defaultDepRate, 0));
+            decimal monthGross = thisMonthCompletedOrders.Sum(o => CalcOrderAmount(o));
+            decimal monthNet = thisMonthCompletedOrders.Sum(o => CalcOrderNetAmount(o));
+            decimal monthHeldDeposits = holdingDepositOrders
+                .Where(o => o.OrderDate.HasValue &&
+                            o.OrderDate.Value.Year == thisMonthStart.Year &&
+                            o.OrderDate.Value.Month == thisMonthStart.Month)
+                .Sum(o => o.Deposit ?? Math.Round(CalcOrderAmount(o) * defaultDepRate, 0));
 
-            decimal prevMonthNet = prevMonthOrders.Sum(od => CalcOrderNetAmount(od));
+            decimal prevMonthNet = prevMonthCompletedOrders.Sum(o => CalcOrderNetAmount(o));
             double? growthPercent = prevMonthNet > 0
                 ? Math.Round((double)((monthNet - prevMonthNet) / prevMonthNet * 100m), 1)
                 : (monthNet > 0 ? 100.0 : (double?)null);
@@ -149,7 +179,7 @@ namespace CarRental.Areas.CarOwner.Controllers
             double avgRating = reviewCount > 0 ? Math.Round(ownerReviews.Average(r => r.Star!.Value), 1) : 0.0;
             int positiveRate = reviewCount > 0 ? (int)Math.Round(ownerReviews.Count(r => r.Star!.Value >= 4) * 100.0 / reviewCount) : 0;
 
-            // Biểu đồ 6 tháng gần nhất thật từ CSDL
+            // Biểu đồ 6 tháng gần nhất thật từ CSDL (đơn hoàn tất)
             var chartLabels = new List<string>();
             var chartGrossData = new List<decimal>();
             var chartNetData = new List<decimal>();
@@ -157,13 +187,13 @@ namespace CarRental.Areas.CarOwner.Controllers
             {
                 var mDate = nowVn.AddMonths(i);
                 chartLabels.Add($"T{mDate.Month}");
-                var mDetails = validRevenueOrders
-                    .Where(od => od.Order!.OrderDate.HasValue &&
-                                 od.Order.OrderDate.Value.Year == mDate.Year &&
-                                 od.Order.OrderDate.Value.Month == mDate.Month)
+                var mOrders = completedRevenueOrders
+                    .Where(o => o.OrderDate.HasValue &&
+                                o.OrderDate.Value.Year == mDate.Year &&
+                                o.OrderDate.Value.Month == mDate.Month)
                     .ToList();
-                decimal mGross = mDetails.Sum(od => CalcOrderDetailAmount(od));
-                decimal mNet = mDetails.Sum(od => CalcOrderNetAmount(od));
+                decimal mGross = mOrders.Sum(o => CalcOrderAmount(o));
+                decimal mNet = mOrders.Sum(o => CalcOrderNetAmount(o));
                 chartGrossData.Add(Math.Round(mGross / 1_000_000m, 2));
                 chartNetData.Add(Math.Round(mNet / 1_000_000m, 2));
             }
@@ -174,8 +204,11 @@ namespace CarRental.Areas.CarOwner.Controllers
             ViewBag.BusyCars = busyCars;
             ViewBag.OtherCars = otherCars;
             ViewBag.TotalOrders = totalOrders;
+            ViewBag.InProgressTrips = inProgressTrips;
+            ViewBag.WaitingHandoverOrders = waitingHandoverOrders;
             ViewBag.CompletedOrders = completedOrders;
             ViewBag.ProcessingOrders = processingOrders;
+            ViewBag.ActiveTrips = activeTrips;
             ViewBag.TotalRevenue = totalGross;
             ViewBag.NetRevenue = totalNet;
             ViewBag.HeldDeposits = heldDeposits;
@@ -201,14 +234,8 @@ namespace CarRental.Areas.CarOwner.Controllers
             ViewBag.RecentCars = recentCars;
 
             // Lấy danh sách đơn thuê gần đây của chủ xe
-            var recentOrders = _context.OrderDetails
-                .Include(od => od.Order)
-                    .ThenInclude(o => o.Customer)
-                .Include(od => od.Order)
-                    .ThenInclude(o => o.Status)
-                .Include(od => od.Car)
-                .Where(od => od.Car != null && od.Car.OwnerId == ownerId)
-                .OrderByDescending(od => od.OrderDetailId)
+            var recentOrders = ownerDistinctOrders
+                .SelectMany(o => o.OrderDetails)
                 .Take(5)
                 .ToList();
 
@@ -219,7 +246,7 @@ namespace CarRental.Areas.CarOwner.Controllers
 
         public IActionResult Logout()
         {
-            Function.ClearCarOwnerSession(HttpContext.Session);
+            Function.ClearSession(HttpContext.Session);
             return RedirectToAction("Index", "Home", new { area = "" });
         }
 

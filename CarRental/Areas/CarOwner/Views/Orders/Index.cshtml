@@ -159,7 +159,7 @@
                                         }
                                         <p class="fw-semibold text-dark mb-1" style="font-size: 0.875rem;">@(car?.CarName ?? "Phương tiện ReCar")</p>
                                         <span class="plate">@(car?.LicensePlate ?? "CHƯA CẤP")</span>
-                                        <p class="text-muted mb-0 mt-1" style="font-size: 0.72rem;">@(car?.Transmission ?? "Tự động") · @orderDelivery.DriveMode</p>
+                                        <p class="text-muted mb-0 mt-1" style="font-size: 0.72rem;">@(car?.Transmission ?? "Tự động") · Tự lái</p>
                                         <div class="mt-1">
                                             @if (orderDelivery.DeliveryMode == "Giao xe tận nơi")
                                             {
@@ -272,11 +272,10 @@
                                     }
                                     else if (order.StatusId == 4)
                                     {
-                                        <button type="button" class="order-action-btn order-action-return" 
-                                                onclick="quickReturn(@order.OrderId, '@(car?.CarName)')">
+                                        <a href="/CarOwner/Orders/Details/@order.OrderId?open=checkout" class="order-action-btn order-action-return text-decoration-none">
                                             <i data-lucide="check-circle-2" style="width: 14px; height: 14px;"></i>
-                                            <span>Nhận xe</span>
-                                        </button>
+                                            <span>Nhận lại xe</span>
+                                        </a>
                                     }
                                 </div>
                             </td>
